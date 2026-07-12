@@ -221,6 +221,7 @@ TASK-001
 - In scope: RDKit adapter, canonical SMILES, duplicate, PNG, structure source
 - Out: 신규 구조 생성, 합성 가능성, Markush
 - Tests: UT-STRUCT-001~005, ST-STRUCT-001
+- Handoff: UT-STRUCT-006의 structure-to-valid-claim/support 완결 검증은 claim graph가 생기는 TASK-007과 export blocker를 검증하는 TASK-008에서 수행
 - Rollback: chemistry adapter와 tests commit
 - Stop: 지원 화학 범위를 확정해야만 진행 가능한 동작 발견 시 해당 동작만 연기
 
@@ -236,7 +237,7 @@ TASK-001
 
 - In scope: deterministic mock, 7 sections, missing markers, synthesis/performance input reflection
 - Out: external AI/search, invented background, experiment/comparison result
-- Tests: CT-MOCK-001~003, UT-AF-001~005
+- Tests: CT-MOCK-001~003, UT-AF-001~006
 - Rollback: provider/template/tests commit
 - Stop: 기술·특허 사실을 발명해야만 acceptance를 만족할 수 있는 경우
 
@@ -244,7 +245,7 @@ TASK-001
 
 - In scope: conservative independent/dependent draft, limitation source, consistency, blocking
 - Out: patentability opinion, Markush legal interpretation, unsupported scope
-- Tests: UT-CLAIM-001~005
+- Tests: UT-CLAIM-001~006, UT-STRUCT-006 claim/support 단계
 - Rollback: claim service/tests commit
 - Stop: 사용자 정책 없이 claim 범위를 결정해야 하는 경우 `missing_input` 또는 block으로 처리하고, 그것도 불가능하면 중단
 
@@ -258,7 +259,7 @@ TASK-001
 
 ### TASK-009 — Security hardening
 
-- In scope: SEC-001~SEC-030 적용, no-egress, safe log/error, scope absence
+- In scope: SEC-001~SEC-033 적용, no-egress, safe log/error, scope absence
 - Tests: ST-EGRESS, ST-CONFIG, ST-LOG, ST-GIT, ST-SCOPE, ST-DEP
 - Rollback: bounded middleware/config/test commit
 - Stop: 인증·암호화·LAN 등 core architecture change 필요

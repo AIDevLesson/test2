@@ -1,11 +1,11 @@
 # PatentPilot Project Progress
 
 - Orchestration phase: G6 — COMMIT
-- Current milestone: M0 Foundation
-- Active task: TASK-001 scaffold
+- Current milestone: M1 Domain
+- Active task: TASK-002 domain-contracts
 - Task status: Done
-- Current branch: `codex/task-001-scaffold`
-- Last local commit: `27ddb45 docs: accept MVP implementation gates`
+- Current branch: `codex/task-002-domain-contracts`
+- Last local commit: `d1e542e chore: scaffold PatentPilot local stack`
 - Goal baseline commit: `046c94c28824e8c8bc15dbdf16378664261eb8bc`
 - Last updated: 2026-07-12
 
@@ -31,7 +31,8 @@
 
 ## Completed tasks
 
-- TASK-001 scaffold — 완료, local commit 준비
+- TASK-001 scaffold — 완료, `d1e542e`
+- TASK-002 domain-contracts — 완료, local commit 준비
 
 ## Pending tasks
 
@@ -46,7 +47,7 @@
 ### Planned implementation
 
 - [x] TASK-001 scaffold — Done
-- [ ] TASK-002 domain-contracts
+- [x] TASK-002 domain-contracts — Done
 - [ ] TASK-003 local-persistence-api
 - [ ] TASK-004 structure-validation
 - [ ] TASK-005 invention-wizard
@@ -76,6 +77,18 @@
 - 없음
 
 ## Last verification
+
+- 2026-07-12 — TASK-002 final verification and review
+  - persistence-independent domain models: immutable, strict, extra-forbid, bounded
+  - domain tests: 259 passed
+  - full `scripts/check.ps1`: backend 282 passed; frontend 20 passed; production build and HTTP safety smoke pass
+  - backend branch-aware coverage: 90.97%; frontend branches 97.05%
+  - `pip check`: pass; `npm audit --omit=dev --audit-level=high`: 0 vulnerabilities
+  - production dependency manifests changed: 0
+  - credential-shaped secret, confidential-artifact and `git diff --check` audits: pass
+  - 8-block quantitative DoS reproduction: 23.638 seconds to fail-closed `VAL-AF-001` in 0.1496 seconds
+  - repeated 4,980-clause / 50-assertion reproduction: 0.782 seconds, valid result preserved
+  - independent final reviews: Critical 0, High 0, task-scope violation 0
 
 - 2026-07-12 — TASK-001 final verification and review
   - lock-based `scripts/setup.ps1`: pass
@@ -161,6 +174,10 @@
   - Resolution: 공통 지원 범위인 React/DOM 18.3.1과 일치하는 type package로 고정했다.
 - Resolved: TASK-001 재현성·smoke false-positive·guard state drift 위험.
   - Resolution: exact locks, ephemeral port와 spawned PID 확인, 실제 monkeypatch identity 및 IPv4/IPv6 tests를 적용했다.
+- Resolved High: provenance kind mixing, required-field padding, stale/canonical reference and aggregate-budget gaps in the domain contract.
+- Resolved High: anti-fabrication bypasses involving patent/legal/prior-art text, metric/value/unit relationships, CIE and NMR/MS grouping, chemical case, token mosaics and role context.
+- Resolved High: Korean OLED normal phrases were overblocked; bounded standard metric labels, particles, copulas, connectors and CIE notation now pass without opening the tested contamination paths.
+- Resolved High: candidate/reference and clause/assertion validation complexity remained exploitable within schema caps; semantic indexes, explicit budgets and block-local caches bound the work.
 - Open Critical: 0
 - Open High: 0
 
@@ -184,6 +201,6 @@
 
 ## Next automatic action
 
-1. TASK-001 관련 파일만 stage하고 secret·diff를 재확인한다.
-2. `chore: scaffold PatentPilot local stack` local commit을 생성한다.
-3. remote operation 없이 G7에서 TASK-002 domain-contracts로 전환한다.
+1. TASK-002 관련 파일만 stage하고 secret·diff를 재확인한다.
+2. `feat: define PatentPilot domain contracts` local commit을 생성한다.
+3. remote operation 없이 G7에서 TASK-003 local-persistence-api로 전환한다.
