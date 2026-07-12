@@ -1,11 +1,11 @@
 # PatentPilot Project Progress
 
 - Orchestration phase: G2 — TASK
-- Current milestone: M4 Document
-- Active task: TASK-008 docx-export
+- Current milestone: M5 Security
+- Active task: TASK-009 security-hardening
 - Task status: Done; local checkpoint pending
-- Current branch: `codex/task-008-docx-export`
-- Last local commit: `c055b90 feat: add conservative claim support`
+- Current branch: `codex/task-009-security-hardening`
+- Last local commit: `d439e40 feat: add validated docx export`
 - Goal baseline commit: `046c94c28824e8c8bc15dbdf16378664261eb8bc`
 - Last updated: 2026-07-13
 
@@ -38,6 +38,7 @@
 - TASK-005 invention-wizard — 완료, `10477e9`
 - TASK-006 grounded-mock-draft — 완료, `efa480e`
 - TASK-007 claim-support — 완료, `c055b90`
+- TASK-008 docx-export — 완료, `d439e40`
 
 ## Pending tasks
 
@@ -58,8 +59,8 @@
 - [x] TASK-005 invention-wizard — Done, `10477e9`
 - [x] TASK-006 grounded-mock-draft — Done, `efa480e`
 - [x] TASK-007 claim-support — Done, `c055b90`
-- [x] TASK-008 docx-export — Done; local checkpoint pending
-- [ ] TASK-009 security-hardening
+- [x] TASK-008 docx-export — Done, `d439e40`
+- [x] TASK-009 security-hardening — Done; local checkpoint pending
 - [ ] TASK-010 mvp-e2e-audit
 
 ## Approval gates
@@ -82,6 +83,17 @@
 - 없음
 
 ## Last verification
+
+- 2026-07-13 — TASK-009 final verification and review
+  - loopback-only guard now covers getaddrinfo, forward/reverse DNS, getnameinfo, TCP connect/connect_ex and UDP sendto
+  - production dependency allowlists, external runtime imports, frontend storage/console/external destinations, environment and Git ignore rules have durable repository tests
+  - security/config/runtime/API suite: 53 passed at 85.45% focused coverage
+  - full backend: 498 passed/1 Windows privilege skip; coverage run 496 passed/1 skip/2 deselected at 88.53%, with both timing assertions passing separately
+  - frontend lint/typecheck/29 tests/production build and npm production vulnerability audit pass; High/Critical 0
+  - actual loopback health/runtime smoke, `pip check`, freeze/lock parity, tracked artifact and credential scans: pass
+  - Python vulnerability scanner unavailable and not installed solely for this audit
+  - resolved High: UDP egress, alternate DNS lookups and missing durable repository security contracts
+  - final review: Critical 0, High 0
 
 - 2026-07-13 — TASK-008 final verification and review
   - validated Korean DOCX with legal warning, immediate prior-art-not-searched notice, seven sections, formal claims and same-snapshot structure embedding
@@ -289,6 +301,6 @@
 
 ## Next automatic action
 
-1. TASK-008 변경만 stage하고 `feat: add validated docx export` 로컬 checkpoint를 만든다.
+1. TASK-009 변경만 stage하고 `fix: harden local security boundaries` 로컬 checkpoint를 만든다.
 2. local `main`만 fast-forward하고 remote에는 push하지 않는다.
-3. TASK-009 security-hardening 문서를 하나의 active task로 만들고 보안 통합 검증을 수행한다.
+3. TASK-010 MVP E2E와 최종 traceability audit를 수행한다.

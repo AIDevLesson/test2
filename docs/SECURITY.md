@@ -2,7 +2,7 @@
 
 - 문서 상태: Active
 - 최초 작성일: 2026-07-12
-- 최종 수정일: 2026-07-12
+- 최종 수정일: 2026-07-13
 - 적용 범위: 대한민국용 로컬 MVP
 - 관련 결정: DEC-006~DEC-011, DEC-014~DEC-024
 - 관련 요구사항: FR-204, FR-404, FR-504, FR-703~FR-706, NFR-001, NFR-003, NFR-008, NFR-009, EX-009~EX-018, AC-017, AC-019~AC-021
@@ -58,7 +58,7 @@
 |---|---|---|
 | SEC-006 | `PATENTPILOT_AI_PROVIDER=mock`만 허용한다. `PATENTPILOT_EXTERNAL_AI_ENABLED` 또는 `PATENTPILOT_OUTBOUND_NETWORK_ENABLED`가 `true`이거나 provider가 mock이 아니면 시작을 거부한다. | 설정 단위 테스트 |
 | SEC-007 | MVP provider registry에는 `MockModelProvider`만 등록한다. | provider registry 테스트 |
-| SEC-008 | generation 경로에서 외부 HTTP 또는 검색 호출을 수행하지 않는다. backend는 loopback 외 socket·DNS 목적지를 거부하는 application-level outbound guard를 시작 시 설치한다. | adapter 테스트, socket·DNS 차단 integration, 네트워크 차단 E2E |
+| SEC-008 | generation 경로에서 외부 HTTP 또는 검색 호출을 수행하지 않는다. backend는 loopback 외 DNS 조회와 TCP connect/connect_ex 및 UDP sendto 목적지를 거부하는 application-level outbound guard를 시작 시 설치한다. | adapter 테스트, DNS·TCP·UDP 차단 integration, 네트워크 차단 E2E |
 | SEC-009 | mock 출력도 불신 입력으로 취급하고 Pydantic schema와 anti-fabrication validator를 통과시킨다. | provider contract·validator 테스트 |
 | SEC-010 | `openai` 또는 `httpx` 설치 여부는 실제 provider 활성화 권한을 부여하지 않는다. | runtime 설정과 import 경로 감사 |
 
@@ -102,7 +102,7 @@
 | SEC-029 | DOCX 생성·구조 임베딩·package 검증 실패 시 artifact를 완료 상태로 기록하지 않는다. | 실패 통합 테스트 |
 | SEC-030 | UI와 DOCX 첫 부분에 법률 검토 전 초안 경고를 표시한다. | UI·DOCX 텍스트 검사 |
 | SEC-031 | mock이 만들 수 있는 `model_suggested` 문구는 문서 연결·형식화 allowlist로 제한한다. 메커니즘, 정성적 성능, 인과관계, 법률 판단 등 실질 기술·법률 주장은 사용자 입력 또는 검증 source reference 없이는 차단한다. | assertion-level provenance·template allowlist regression 테스트 |
-| SEC-032 | DOCX와 임시 artifact는 서버 생성 UUID 파일명, root `resolve()` containment, reparse-point 거부, atomic temp-to-final rename과 안전한 `Content-Disposition`을 사용한다. 실패한 임시 파일은 성공 artifact로 노출하지 않는다. | path traversal·symlink/reparse·failure integration 테스트 |
+| SEC-032 | DOCX와 임시 artifact는 서버 생성 UUID 파일명, root `resolve()` containment, reparse-point 거부, 기존 대상을 덮어쓰지 않는 atomic hard-link publish와 안전한 `Content-Disposition`을 사용한다. 실패한 임시 파일은 성공 artifact로 노출하지 않는다. | path traversal·symlink/reparse·race/failure integration 테스트 |
 | SEC-033 | UI와 DOCX는 `prior_art_status=not_searched`와 “외부 선행기술 조사 미수행·사용자 입력 기반” 고지를 항상 표시한다. | positive UI·DOCX 텍스트 테스트 |
 
 ## 5. Anti-fabrication 검증 규칙
@@ -154,7 +154,7 @@ UI와 DOCX에 다음 문구를 표시한다.
 
 - mock 외 provider 설정의 시작 실패
 - `PATENTPILOT_EXTERNAL_AI_ENABLED=true`, `PATENTPILOT_OUTBOUND_NETWORK_ENABLED=true` 또는 mock 외 provider 설정의 시작 실패
-- backend test process의 socket connect·DNS lookup을 deny-and-fail하는 global guard 아래 core flow 완료
+- backend test process의 loopback 외 DNS lookup·TCP connect/connect_ex·UDP sendto를 deny-and-fail하는 global guard 아래 core flow 완료
 - production backend import graph에 외부 provider·search·HTTP client runtime adapter가 없음을 검사
 - frontend 요청 destination이 same-origin 또는 승인된 loopback dev origin뿐인지 검사
 - Host·Origin·CORS·보안 헤더 통합 테스트
@@ -190,3 +190,4 @@ application-level outbound guard는 제품 코드의 우발적 외부 연결을 
 | 날짜 | 변경 | 작성자 |
 |---|---|---|
 | 2026-07-12 | 로컬 mock-only MVP 보안 설계 최초 작성 | Codex |
+| 2026-07-13 | DNS·TCP·UDP outbound guard와 atomic no-overwrite artifact 계약 강화 | Codex |

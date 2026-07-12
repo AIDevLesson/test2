@@ -8,8 +8,13 @@ import threading
 from typing import Any
 
 _ORIGINAL_GETADDRINFO = socket.getaddrinfo
+_ORIGINAL_GETHOSTBYADDR = socket.gethostbyaddr
+_ORIGINAL_GETHOSTBYNAME = socket.gethostbyname
+_ORIGINAL_GETHOSTBYNAME_EX = socket.gethostbyname_ex
+_ORIGINAL_GETNAMEINFO = socket.getnameinfo
 _ORIGINAL_CONNECT = socket.socket.connect
 _ORIGINAL_CONNECT_EX = socket.socket.connect_ex
+_ORIGINAL_SENDTO = socket.socket.sendto
 _INSTALL_LOCK = threading.Lock()
 _INSTALLED = False
 
@@ -51,6 +56,30 @@ def _guarded_getaddrinfo(host: str | bytes | None, *args: Any, **kwargs: Any) ->
     return _ORIGINAL_GETADDRINFO(host, *args, **kwargs)
 
 
+def _guarded_gethostbyaddr(host: str) -> tuple[str, list[str], list[str]]:
+    if not is_loopback_host(host):
+        raise _blocked()
+    return _ORIGINAL_GETHOSTBYADDR(host)
+
+
+def _guarded_gethostbyname(host: str) -> str:
+    if not is_loopback_host(host):
+        raise _blocked()
+    return _ORIGINAL_GETHOSTBYNAME(host)
+
+
+def _guarded_gethostbyname_ex(host: str) -> tuple[str, list[str], list[str]]:
+    if not is_loopback_host(host):
+        raise _blocked()
+    return _ORIGINAL_GETHOSTBYNAME_EX(host)
+
+
+def _guarded_getnameinfo(sockaddr: tuple[object, ...], flags: int) -> tuple[str, str]:
+    if not is_loopback_host(_host_from_address(sockaddr)):
+        raise _blocked()
+    return _ORIGINAL_GETNAMEINFO(sockaddr, flags)  # type: ignore[arg-type]
+
+
 def _guarded_connect(instance: socket.socket, address: object) -> None:
     if not is_loopback_host(_host_from_address(address)):
         raise _blocked()
@@ -63,16 +92,28 @@ def _guarded_connect_ex(instance: socket.socket, address: object) -> int:
     return _ORIGINAL_CONNECT_EX(instance, address)  # type: ignore[arg-type]
 
 
+def _guarded_sendto(instance: socket.socket, data: Any, *args: Any) -> int:
+    address = args[-1] if args else None
+    if not is_loopback_host(_host_from_address(address)):
+        raise _blocked()
+    return _ORIGINAL_SENDTO(instance, data, *args)
+
+
 def install_outbound_guard() -> None:
-    """Install an idempotent process-level guard for DNS and TCP connect calls."""
+    """Install an idempotent process-level guard for DNS, TCP, and UDP calls."""
 
     global _INSTALLED
     with _INSTALL_LOCK:
         if _INSTALLED:
             return
         socket.getaddrinfo = _guarded_getaddrinfo
+        socket.gethostbyaddr = _guarded_gethostbyaddr
+        socket.gethostbyname = _guarded_gethostbyname
+        socket.gethostbyname_ex = _guarded_gethostbyname_ex
+        socket.getnameinfo = _guarded_getnameinfo
         socket.socket.connect = _guarded_connect  # type: ignore[method-assign, assignment]
         socket.socket.connect_ex = _guarded_connect_ex  # type: ignore[method-assign, assignment]
+        socket.socket.sendto = _guarded_sendto  # type: ignore[method-assign, assignment]
         _INSTALLED = True
 
 
@@ -80,6 +121,11 @@ def outbound_guard_installed() -> bool:
     return (
         _INSTALLED
         and socket.getaddrinfo is _guarded_getaddrinfo
+        and socket.gethostbyaddr is _guarded_gethostbyaddr
+        and socket.gethostbyname is _guarded_gethostbyname
+        and socket.gethostbyname_ex is _guarded_gethostbyname_ex
+        and socket.getnameinfo is _guarded_getnameinfo
         and socket.socket.connect is _guarded_connect
         and socket.socket.connect_ex is _guarded_connect_ex
+        and socket.socket.sendto is _guarded_sendto
     )
