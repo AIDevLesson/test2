@@ -1,11 +1,11 @@
 # PatentPilot Project Progress
 
-- Orchestration phase: G1 — PLAN
+- Orchestration phase: G6 — COMMIT
 - Current milestone: M0 Foundation
-- Active task: None
-- Task status: Not started
-- Current branch: `main`
-- Last local commit: `108eebd docs: define PatentPilot MVP plan`
+- Active task: TASK-001 scaffold
+- Task status: Done
+- Current branch: `codex/task-001-scaffold`
+- Last local commit: `27ddb45 docs: accept MVP implementation gates`
 - Goal baseline commit: `046c94c28824e8c8bc15dbdf16378664261eb8bc`
 - Last updated: 2026-07-12
 
@@ -31,7 +31,7 @@
 
 ## Completed tasks
 
-- 아직 구현 TASK 없음. G2에서 TASK-001을 생성한다.
+- TASK-001 scaffold — 완료, local commit 준비
 
 ## Pending tasks
 
@@ -45,7 +45,7 @@
 
 ### Planned implementation
 
-- [ ] TASK-001 scaffold
+- [x] TASK-001 scaffold — Done
 - [ ] TASK-002 domain-contracts
 - [ ] TASK-003 local-persistence-api
 - [ ] TASK-004 structure-validation
@@ -77,6 +77,23 @@
 
 ## Last verification
 
+- 2026-07-12 — TASK-001 final verification and review
+  - lock-based `scripts/setup.ps1`: pass
+  - full `scripts/check.ps1` including actual HTTP smoke: pass
+  - backend: 23 passed, branch-aware coverage 89.86%
+  - frontend: 20 passed, branch coverage 97.05%, production build pass
+  - dependency tree and direct production allowlists: pass
+  - `npm audit --omit=dev --audit-level=high`: 0 vulnerabilities
+  - PowerShell AST, Markdown links, secret and confidential-artifact audits: pass
+  - residual spawned Python/Node process: 0
+  - independent re-review: Critical 0, High 0
+
+- 2026-07-12 — G1 PLAN exit
+  - PRD classification: 167 / missing 0
+  - active requirement-to-test matrix: 132 / missing 0 / extra 0
+  - APG-001, APG-002 accepted as DEC-023, DEC-024
+  - pending approval gate: 0
+  - blocker: 0
 - 2026-07-12 — G1 environment preflight
   - bundled Python: 3.12.13, 64-bit
   - system Node.js: 24.17.0
@@ -140,6 +157,10 @@
   - Resolution: SECURITY, ARCHITECTURE, TEST_PLAN에 assertion provenance, positive notice, network guard와 artifact path tests 추가.
 - Resolved: APG-001과 APG-002 사용자 승인.
   - Resolution: DEC-023, DEC-024로 Accepted history 추가.
+- Resolved: TASK-001 React 19와 Ketcher transitive peer 불일치.
+  - Resolution: 공통 지원 범위인 React/DOM 18.3.1과 일치하는 type package로 고정했다.
+- Resolved: TASK-001 재현성·smoke false-positive·guard state drift 위험.
+  - Resolution: exact locks, ephemeral port와 spawned PID 확인, 실제 monkeypatch identity 및 IPv4/IPv6 tests를 적용했다.
 - Open Critical: 0
 - Open High: 0
 
@@ -163,6 +184,6 @@
 
 ## Next automatic action
 
-1. G1 PLAN exit를 재검증한다.
-2. `docs/tasks/TASK-001-scaffold.md`를 생성하고 `In Progress`로 전환한다.
-3. `codex/task-001-scaffold` branch에서 승인 stack을 초기화한다.
+1. TASK-001 관련 파일만 stage하고 secret·diff를 재확인한다.
+2. `chore: scaffold PatentPilot local stack` local commit을 생성한다.
+3. remote operation 없이 G7에서 TASK-002 domain-contracts로 전환한다.

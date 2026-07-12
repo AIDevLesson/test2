@@ -72,7 +72,7 @@ frontend/
   tests/
 
 backend/
-  app/
+  patentpilot/
     api/v1/                    # HTTP schema, route, middleware
     application/               # save, generate, validate, export use case
     domain/                    # entity, value object, validator, state rules

@@ -6,14 +6,38 @@ OLED 소재 연구원이 입력한 발명정보와 사용자 제공 구조를 �
 
 ## 현재 상태
 
-- Orchestration phase: G0 — DOCUMENT
-- 구현 상태: 문서화 진행 중, 애플리케이션 미초기화
+- Orchestration phase: G2 — TASK
+- 구현 상태: TASK-001 로컬 스캐폴드와 mock-only runtime 검증 완료
 - 대상 환경: Windows 로컬 개발 환경
 - 외부 AI: 사용하지 않음, mock provider only
 - 외부 전송: 금지
 - 배포: 미수행, 별도 승인 필요
 
-실제 설치·실행 명령은 G1 scaffold에서 생성하고 PowerShell에서 검증한 뒤 이 문서에 기록합니다.
+## 로컬 시작
+
+필수 도구는 Python 3.12와 Node.js 24.14.1 이상입니다. PowerShell에서 저장소 루트를 연 뒤 다음 명령을 실행합니다. 실제 `.env`나 API 키는 필요하지 않습니다.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\dev.ps1
+```
+
+브라우저에서 `http://127.0.0.1:5173/`을 엽니다. backend health와 공개 runtime 상태는 각각 다음 loopback URL에서 확인할 수 있습니다.
+
+- `http://127.0.0.1:8000/api/v1/health`
+- `http://127.0.0.1:8000/api/v1/runtime`
+
+개발 서버는 `Ctrl+C`로 종료합니다. frontend와 backend는 loopback에만 바인딩되며, backend는 `mock`, 외부 AI 비활성, 애플리케이션 수준 외부 연결 차단 설정이 아니면 시작하지 않습니다.
+
+## 로컬 검증
+
+다음 단일 명령은 Python format·lint·type·unit·coverage, dependency consistency, frontend format·lint·type·unit·coverage·production build와 실제 backend HTTP smoke를 순서대로 실행합니다.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\check.ps1
+```
+
+`setup.ps1`와 `check.ps1`은 현재 Windows PowerShell 환경에서 검증했습니다. `setup.ps1`은 고정된 `requirements.lock`과 `frontend/package-lock.json`만 사용하며 실제 `.env`를 만들거나 비밀을 요청하지 않습니다.
 
 ## MVP 범위
 
