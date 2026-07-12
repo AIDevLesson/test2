@@ -9,9 +9,11 @@ description = "Local Korean OLED patent drafting assistant"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+  "alembic==1.18.5",
   "fastapi==0.139.0",
   "pydantic==2.13.4",
   "pydantic-settings==2.14.2",
+  "sqlalchemy==2.0.51",
   "uvicorn==0.51.0",
 ]
 

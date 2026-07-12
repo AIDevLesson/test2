@@ -1,11 +1,11 @@
 # PatentPilot Project Progress
 
 - Orchestration phase: G6 — COMMIT
-- Current milestone: M1 Domain
-- Active task: TASK-002 domain-contracts
+- Current milestone: M1 Persistence
+- Active task: TASK-003 local-persistence-api
 - Task status: Done
-- Current branch: `codex/task-002-domain-contracts`
-- Last local commit: `d1e542e chore: scaffold PatentPilot local stack`
+- Current branch: `codex/task-003-local-persistence-api`
+- Last local commit: `535b66c feat: define PatentPilot domain contracts`
 - Goal baseline commit: `046c94c28824e8c8bc15dbdf16378664261eb8bc`
 - Last updated: 2026-07-12
 
@@ -32,7 +32,8 @@
 ## Completed tasks
 
 - TASK-001 scaffold — 완료, `d1e542e`
-- TASK-002 domain-contracts — 완료, local commit 준비
+- TASK-002 domain-contracts — 완료, `535b66c`
+- TASK-003 local-persistence-api — 완료, commit hash는 Git 생성 후 보고
 
 ## Pending tasks
 
@@ -48,7 +49,7 @@
 
 - [x] TASK-001 scaffold — Done
 - [x] TASK-002 domain-contracts — Done
-- [ ] TASK-003 local-persistence-api
+- [x] TASK-003 local-persistence-api — Done
 - [ ] TASK-004 structure-validation
 - [ ] TASK-005 invention-wizard
 - [ ] TASK-006 grounded-mock-draft
@@ -77,6 +78,17 @@
 - 없음
 
 ## Last verification
+
+- 2026-07-12 — TASK-003 final verification and review
+  - SQLAlchemy 2.0.51 and Alembic 1.18.5 exact locks; `pip freeze` parity and `pip check`: pass
+  - create-only/repeat migration, disabled destructive downgrade and ORM metadata drift: pass
+  - real SQLite CAS/API: one concurrent winner, stale 409, immutable snapshots, pending run 202/retrieval 200
+  - related API/persistence/runtime/config: 78 passed, 1 OS-privilege skip with junction/dangling simulations passing
+  - full `scripts/check.ps1`: backend 337 passed/1 skipped at 88.49% branch-aware coverage; frontend 20 passed at 97.05% branch coverage; production build and HTTP smoke pass
+  - origin/Host, JSON/body/query boundary, sanitized errors, disabled access/error leakage and exact route allowlist: pass
+  - `npm audit --omit=dev --audit-level=high`: 0 vulnerabilities
+  - secret, tracked artifact, SQLite auxiliary ignore, external-client absence and `git diff --check` audits: pass
+  - independent final reviews: Critical 0, High 0, task-scope violation 0
 
 - 2026-07-12 — TASK-002 final verification and review
   - persistence-independent domain models: immutable, strict, extra-forbid, bounded
@@ -178,6 +190,8 @@
 - Resolved High: anti-fabrication bypasses involving patent/legal/prior-art text, metric/value/unit relationships, CIE and NMR/MS grouping, chemical case, token mosaics and role context.
 - Resolved High: Korean OLED normal phrases were overblocked; bounded standard metric labels, particles, copulas, connectors and CIE notation now pass without opening the tested contamination paths.
 - Resolved High: candidate/reference and clause/assertion validation complexity remained exploitable within schema caps; semantic indexes, explicit budgets and block-local caches bound the work.
+- Resolved High: TASK-003 production same-origin, unbounded body, query/access/error logging and dangling reparse gaps were reproduced and closed with regression tests.
+- Resolved High: TASK-003 concurrent CAS and real SQLite PATCH/stale behavior now have permanent thread and API integration evidence.
 - Open Critical: 0
 - Open High: 0
 
@@ -201,6 +215,6 @@
 
 ## Next automatic action
 
-1. TASK-002 관련 파일만 stage하고 secret·diff를 재확인한다.
-2. `feat: define PatentPilot domain contracts` local commit을 생성한다.
-3. remote operation 없이 G7에서 TASK-003 local-persistence-api로 전환한다.
+1. TASK-003 local checkpoint commit을 생성한다.
+2. `codex/task-004-structure-validation` branch와 단일 active task 기록을 만든다.
+3. 승인된 RDKit/Pillow exact version을 확인하고 사용자 제공 SMILES의 local-only validation을 구현한다.
