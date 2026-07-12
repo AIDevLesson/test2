@@ -288,7 +288,7 @@ DOCX에서는 법률 검토 전 초안 경고를 이 순서보다 먼저 표시�
 
 누락 사실은 `[입력 필요]`로 표시한다. 법률 경고 직후 “외부 선행기술 조사 미수행·사용자 입력 기반” 고지를 표시한다. DOCX는 validated draft의 직렬화 결과이며 export 중 내용을 새로 생성하지 않는다. 사용자 구조 이미지는 `word/media/`에 포함하고 외부 image relationship을 만들지 않는다.
 
-artifact filename은 서버 생성 UUID를 사용한다. 임시·최종 경로는 `resolve()` 후 승인 root 안에 있는지 검사하고 reparse point를 거부한다. 같은 root에서 임시 파일을 검증한 뒤 atomic rename으로 final 상태를 만든다.
+artifact filename은 서버 생성 UUID를 사용한다. 임시·최종 경로는 `resolve()` 후 승인 root 안에 있는지 검사하고 reparse point를 거부한다. 같은 root에서 임시 파일을 검증한 뒤 기존 대상을 덮어쓰지 않는 atomic hard-link publish로 final 상태를 만들고 임시 이름을 제거한다.
 
 ## 12. 데이터와 migration
 

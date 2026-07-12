@@ -1,13 +1,13 @@
 # PatentPilot Project Progress
 
 - Orchestration phase: G2 — TASK
-- Current milestone: M3 Claims
-- Active task: None — TASK-007 local checkpoint pending
-- Task status: TASK-007 Done; checkpoint is next
-- Current branch: `codex/task-007-claim-support`
-- Last local commit: `efa480e feat: add grounded mock draft provider`
+- Current milestone: M4 Document
+- Active task: TASK-008 docx-export
+- Task status: Done; local checkpoint pending
+- Current branch: `codex/task-008-docx-export`
+- Last local commit: `c055b90 feat: add conservative claim support`
 - Goal baseline commit: `046c94c28824e8c8bc15dbdf16378664261eb8bc`
-- Last updated: 2026-07-12
+- Last updated: 2026-07-13
 
 ## Completed requirements
 
@@ -37,7 +37,7 @@
 - TASK-004 structure-validation — 완료, `2c5926f`
 - TASK-005 invention-wizard — 완료, `10477e9`
 - TASK-006 grounded-mock-draft — 완료, `efa480e`
-- TASK-007 claim-support — 완료, local checkpoint pending
+- TASK-007 claim-support — 완료, `c055b90`
 
 ## Pending tasks
 
@@ -55,10 +55,10 @@
 - [x] TASK-002 domain-contracts — Done
 - [x] TASK-003 local-persistence-api — Done
 - [x] TASK-004 structure-validation — Done, `2c5926f`
-- [x] TASK-005 invention-wizard — Done; local checkpoint pending
-- [x] TASK-006 grounded-mock-draft — Done; local checkpoint pending
-- [x] TASK-007 claim-support — Done; local checkpoint pending
-- [ ] TASK-008 docx-export
+- [x] TASK-005 invention-wizard — Done, `10477e9`
+- [x] TASK-006 grounded-mock-draft — Done, `efa480e`
+- [x] TASK-007 claim-support — Done, `c055b90`
+- [x] TASK-008 docx-export — Done; local checkpoint pending
 - [ ] TASK-009 security-hardening
 - [ ] TASK-010 mvp-e2e-audit
 
@@ -82,6 +82,19 @@
 - 없음
 
 ## Last verification
+
+- 2026-07-13 — TASK-008 final verification and review
+  - validated Korean DOCX with legal warning, immediate prior-art-not-searched notice, seven sections, formal claims and same-snapshot structure embedding
+  - bounded ZIP/XML/image verification rejects macros, embedded/external relationships, DTD/entities and plain or encoded package traversal
+  - UUID-only local artifact uses root/reparse guards and atomic no-overwrite hard-link publication; raced foreign target remains intact
+  - injection-safe UUID download headers fixed for later API wiring
+  - focused document suite: 16 passed at 85.91% coverage; full backend 489 passed/1 Windows privilege skip without instrumentation
+  - full backend coverage excluding two separately-run 2-second timing assertions: 487 passed/1 skip/2 deselected at 88.60%; both timing assertions passed separately
+  - frontend unchanged: lint/typecheck/29 tests/production build pass; Prettier reports pre-existing CRLF materialization only
+  - Microsoft Word open/repaginate and two-page print-layout render pass; Korean, warnings, structure, claims and footer visually verified
+  - dependency lock parity, `pip check`, loopback mock/no-egress HTTP smoke: pass
+  - resolved High: raced overwrite, misplaced prior-art notice, OPC traversal and missing safe download-header contract
+  - final review: Critical 0, High 0
 
 - 2026-07-13 — TASK-007 final verification and review
   - conservative exact-input independent/dependent claims, canonical parent metadata and mandatory needs-review confirmation
@@ -276,6 +289,6 @@
 
 ## Next automatic action
 
-1. TASK-007 변경만 stage하고 `feat: add conservative claim support` 로컬 checkpoint를 만든다.
+1. TASK-008 변경만 stage하고 `feat: add validated docx export` 로컬 checkpoint를 만든다.
 2. local `main`만 fast-forward하고 remote에는 push하지 않는다.
-3. TASK-008 DOCX export 문서를 하나의 active task로 만들고 안전한 package 생성·검증을 구현한다.
+3. TASK-009 security-hardening 문서를 하나의 active task로 만들고 보안 통합 검증을 수행한다.
