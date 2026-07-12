@@ -1,6 +1,7 @@
 """Public persistence-independent PatentPilot domain contract."""
 
 from patentpilot.domain.anti_fabrication import validate_anti_fabrication
+from patentpilot.domain.claim_support import validate_claim_support
 from patentpilot.domain.drafts import (
     DRAFT_REVIEW_WARNING,
     MISSING_INPUT_MARKER,
@@ -153,5 +154,6 @@ __all__ = [
     "compute_structure_key_sha256",
     "detect_canonical_duplicates",
     "validate_anti_fabrication",
+    "validate_claim_support",
     "validate_generation_readiness",
 ]

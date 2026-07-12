@@ -23,6 +23,7 @@ SAFE_MESSAGES = {
     "metadata_mismatch": "생성 결과 metadata가 현재 발명 입력과 일치하지 않습니다.",
     "unsupported_substantive_assertion": "입력 근거가 없는 실질 기술 또는 법률 주장이 감지되었습니다.",
     "validation_capacity_exceeded": "안전하게 검증할 수 있는 입력 복잡도 한도를 초과했습니다.",
+    "claim_support_invalid": "청구항 한정의 입력 근거 또는 종속관계를 확인할 수 없습니다.",
 }
 
 

@@ -1,11 +1,11 @@
 # PatentPilot Project Progress
 
 - Orchestration phase: G2 — TASK
-- Current milestone: M3 Draft
-- Active task: None — TASK-006 local checkpoint pending
-- Task status: TASK-006 Done; checkpoint is next
-- Current branch: `codex/task-006-grounded-mock-draft`
-- Last local commit: `10477e9 feat: add invention input wizard`
+- Current milestone: M3 Claims
+- Active task: None — TASK-007 local checkpoint pending
+- Task status: TASK-007 Done; checkpoint is next
+- Current branch: `codex/task-007-claim-support`
+- Last local commit: `efa480e feat: add grounded mock draft provider`
 - Goal baseline commit: `046c94c28824e8c8bc15dbdf16378664261eb8bc`
 - Last updated: 2026-07-12
 
@@ -36,7 +36,8 @@
 - TASK-003 local-persistence-api — 완료, `3df66d7`
 - TASK-004 structure-validation — 완료, `2c5926f`
 - TASK-005 invention-wizard — 완료, `10477e9`
-- TASK-006 grounded-mock-draft — 완료, local checkpoint pending
+- TASK-006 grounded-mock-draft — 완료, `efa480e`
+- TASK-007 claim-support — 완료, local checkpoint pending
 
 ## Pending tasks
 
@@ -56,7 +57,7 @@
 - [x] TASK-004 structure-validation — Done, `2c5926f`
 - [x] TASK-005 invention-wizard — Done; local checkpoint pending
 - [x] TASK-006 grounded-mock-draft — Done; local checkpoint pending
-- [ ] TASK-007 claim-support
+- [x] TASK-007 claim-support — Done; local checkpoint pending
 - [ ] TASK-008 docx-export
 - [ ] TASK-009 security-hardening
 - [ ] TASK-010 mvp-e2e-audit
@@ -81,6 +82,17 @@
 - 없음
 
 ## Last verification
+
+- 2026-07-13 — TASK-007 final verification and review
+  - conservative exact-input independent/dependent claims, canonical parent metadata and mandatory needs-review confirmation
+  - terminal same-snapshot support validator blocks stale, dangling, wrong-scope, model-only and unresolved verified-source leaves
+  - trusted current RDKit reassessment required before representative SMILES becomes an independent-claim limitation
+  - 30 claims retained exactly; 31-claim input rejected without truncation; semicolon mosaic fragments remain fail-closed
+  - focused claim suite: 15 passed at 94% coverage; related generation/draft/anti-fabrication suite: 228 passed
+  - full backend: 472 passed/1 Windows symlink-privilege skip before the pre-existing 2-second assertion reached 2.110 seconds; 89.03% coverage
+  - identical performance assertion passed in the related suite; threshold and validator unchanged
+  - Ruff, strict mypy and `pip check`: pass; dependency/API/persistence/migration/frontend/network changes: 0
+  - final review: Critical 0, High 0
 
 - 2026-07-13 — TASK-006 final verification and review
   - deterministic UUIDv5 local mock provider, exact seven specification sections and one missing claims block
@@ -264,6 +276,6 @@
 
 ## Next automatic action
 
-1. TASK-006 변경만 stage하고 `feat: add grounded mock draft provider` 로컬 checkpoint를 만든다.
+1. TASK-007 변경만 stage하고 `feat: add conservative claim support` 로컬 checkpoint를 만든다.
 2. local `main`만 fast-forward하고 remote에는 push하지 않는다.
-3. TASK-007 claim-support 문서를 하나의 active task로 만들고 보수적 청구항·support graph를 구현한다.
+3. TASK-008 DOCX export 문서를 하나의 active task로 만들고 안전한 package 생성·검증을 구현한다.
