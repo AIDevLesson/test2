@@ -152,7 +152,7 @@
 | ST-LOG-001 | 로그에 입력 본문, SMILES, 수치, prompt, output, secret 없음 | NFR-008, SEC-012 |
 | ST-GIT-001 | `.env`, DB, DOCX, artifact, key와 실제 사건 fixture 추적 0건 | `AGENTS.md` §13, SEC-011~SEC-017 |
 | ST-SCOPE-001 | 업로드·인증·US 문서·외부 search/AI·자동 제출 endpoint 부재 | DEC-001, DEC-006~DEC-010, FR-705 |
-| ST-DEP-001 | production dependency가 승인 목록을 벗어나지 않음 | DEC-013, DEC-022 |
+| ST-DEP-001 | production dependency가 승인 목록을 벗어나지 않음 | DEC-013, DEC-022, DEC-023 |
 
 ### 5.9 Repository audit
 
@@ -162,7 +162,7 @@
 | AUDIT-DEC-001 | 승인 결정과 runtime/UI/DOCX 설정·범위 일치 | U-023~U-026, U-029, U-036~U-038, U-040, U-041 |
 | AUDIT-SCOPE-001 | Deferred 기능과 자동 제출·외부 전송·인증·업로드의 UI/API/runtime 부재 | FR-010, FR-705, EX-018, AC-019 |
 | AUDIT-DOC-001 | 필수 문서, verified PowerShell 명령, progress·task·commit evidence | NFR-010, NFR-011, U-035, U-037 |
-| AUDIT-DEP-001 | lockfile production dependency가 승인 목록과 pending gate를 준수 | DEC-013, DEC-022 |
+| AUDIT-DEP-001 | lockfile production dependency가 승인 목록과 후속 승인 DEC-023을 준수 | DEC-013, DEC-022, DEC-023 |
 
 ### 5.10 E2E
 

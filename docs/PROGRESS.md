@@ -1,11 +1,11 @@
 # PatentPilot Project Progress
 
-- Orchestration phase: G0 — DOCUMENT COMPLETE / APPROVAL GATE
-- Current milestone: Documentation Bootstrap
+- Orchestration phase: G1 — PLAN
+- Current milestone: M0 Foundation
 - Active task: None
 - Task status: Not started
 - Current branch: `main`
-- Last local commit: G0 documentation checkpoint — this file's containing commit
+- Last local commit: `108eebd docs: define PatentPilot MVP plan`
 - Goal baseline commit: `046c94c28824e8c8bc15dbdf16378664261eb8bc`
 - Last updated: 2026-07-12
 
@@ -58,9 +58,10 @@
 
 ## Approval gates
 
-- Pending:
-  - APG-001: `ketcher-standalone` production dependency 추가
-  - APG-002: 최소 입력과 generation/claim/structure/export 차단 matrix
+- Resolved 2026-07-12:
+  - APG-001 → DEC-023: `ketcher-standalone` production dependency 승인
+  - APG-002 → DEC-024: 최소 입력과 generation/claim/structure/export 차단 matrix 승인
+- Pending: 없음
 - 계속 적용:
   - 승인되지 않은 production dependency 또는 major upgrade
   - 핵심 아키텍처 변경과 대규모 refactor
@@ -72,11 +73,17 @@
 
 ## Blockers
 
-- G1/TASK-002 이후 구현 진입은 APG-001과 APG-002 사용자 결정 전까지 차단된다.
-- G0 문서 review·검증·local checkpoint는 계속 수행할 수 있다.
+- 없음
 
 ## Last verification
 
+- 2026-07-12 — G1 environment preflight
+  - bundled Python: 3.12.13, 64-bit
+  - system Node.js: 24.17.0
+  - `npm.cmd`: 11.13.0 (`npm.ps1`은 local execution policy로 사용 불가)
+  - bundled pnpm: 11.7.0
+  - Microsoft Word: 16.0.20131.20112 executable 확인
+  - worktree before approval update: clean
 - 2026-07-12 — G0 final audit
   - required files: all present
   - forbidden docs: absent
@@ -131,9 +138,10 @@
   - Resolution: immutable input/source까지 도달하는 support graph와 cycle·dangling·wrong-case 차단 계약 추가.
 - Resolved: 비수치 기술 주장, 선행기술 미실행 고지, 구조-to-claim link, no-egress, DOCX path 계약 공백.
   - Resolution: SECURITY, ARCHITECTURE, TEST_PLAN에 assertion provenance, positive notice, network guard와 artifact path tests 추가.
-- Pending High: APG-001, APG-002 사용자 결정.
+- Resolved: APG-001과 APG-002 사용자 승인.
+  - Resolution: DEC-023, DEC-024로 Accepted history 추가.
 - Open Critical: 0
-- Open High: 2
+- Open High: 0
 
 ## Backlog
 
@@ -155,6 +163,6 @@
 
 ## Next automatic action
 
-1. APG-001과 APG-002 사용자 결정을 요청한다.
-2. 승인 전에는 project initialization, package install 또는 구현을 시작하지 않는다.
-3. 승인 후 G1 PLAN exit를 재검증하고 TASK-001 scaffold를 시작한다.
+1. G1 PLAN exit를 재검증한다.
+2. `docs/tasks/TASK-001-scaffold.md`를 생성하고 `In Progress`로 전환한다.
+3. `codex/task-001-scaffold` branch에서 승인 stack을 초기화한다.

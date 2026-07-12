@@ -40,6 +40,8 @@
 | DEC-020 | Accepted | 사용자 제공 SMILES는 RDKit으로 파싱·정규화·2D 렌더링하고 결과를 DOCX에 임베드한다. 파싱 성공은 합성 가능성, 안정성, OLED 성능 또는 법률적 청구범위를 보장하지 않는다. | FR-001, FR-402, FR-406~FR-408, AC-014 | 화학 검증의 현실적 경계를 명시한다. |
 | DEC-021 | Accepted | `openai` 패키지 승인 또는 설치는 외부 API 호출, API 키 사용, 유료 API 사용, 미공개 데이터 전송을 승인한 것으로 해석하지 않는다. | DEC-007, DEC-008, DEC-013 | 실제 provider 활성화는 별도 승인 게이트다. |
 | DEC-022 | Accepted | 검색 provider SDK, 인증, 업로드, Redis, PostgreSQL, 텔레메트리 및 그 밖의 production dependency는 승인되지 않았다. | `AGENTS.md` §6 | 추가가 필요하면 영향·대안·비용·데이터 위험·롤백을 포함해 승인을 요청한다. |
+| DEC-023 | Accepted | 로컬 Ketcher용 production dependency로 `ketcher-standalone`을 추가 승인한다. 외부 Remote Indigo service는 사용하지 않는다. | DEC-008, DEC-012, DEC-013, APG-001 | 사용자 2026-07-12 승인. 기존 승인 목록에 추가되는 후속 결정이다. |
+| DEC-024 | Accepted | case는 부분 저장을 허용한다. draft generation에는 `invention_type`, `technical_field`, `invention_idea`, `problem`, `solution`, 최소 1개 `inventive_feature`가 필요하다. 신규 화합물·치환기 발명은 유효 SMILES가 필수이고, 다른 유형도 입력한 SMILES가 invalid이면 차단한다. claim은 immutable input support가 없으면 차단하며, DOCX는 필수 block·support·적용 구조와 Critical/High 0건일 때만 export한다. 선택 정보 누락은 `[입력 필요]`로 표시할 수 있다. | U-002, U-003, APG-002 | 사용자 2026-07-12 승인. |
 
 ## 3. MVP 범위
 
@@ -116,11 +118,11 @@
 | OQ-008 | 파일 업로드 형식과 자료 색인 범위 | 구현하지 않음 | MVP 명시 제외 |
 | OQ-009 | ChemDraw 호환 원본 및 Word 내 직접 편집 | 일반 `.docx` 표시만 대상으로 함 | MVP에서 round-trip을 요구하지 않음 |
 
-## 7. 승인 대기
+## 7. 승인 이력
 
 ### APG-001 — `ketcher-standalone` production dependency
 
-- 상태: Pending user approval
+- 상태: Accepted — 2026-07-12, DEC-023
 - 필요: 승인 stack의 Ketcher `Editor`는 `structServiceProvider`가 필수다. 외부 Indigo service 없이 실행하는 공식 경로는 `ketcher-standalone`의 `StandaloneStructServiceProvider`다.
 - 근거: [Ketcher 공식 repository의 Editor·Service Providers 문서](https://github.com/epam/ketcher), [npm package 문서](https://www.npmjs.com/package/ketcher-standalone)
 - 영향: production dependency와 client-side WASM bundle이 추가된다. 실제 version은 기존 Ketcher package와 같은 호환 조합으로 lock하고 license·취약점·production build를 검증한다.
@@ -129,11 +131,11 @@
 - 대안 2: 자체 local structure service를 구현한다. 범위와 유지보수 비용이 크고 핵심 아키텍처 변경이므로 추천하지 않는다.
 - 금지 대안: 외부 Remote Indigo service는 no-egress·외부 전송 금지와 충돌한다.
 - rollback: dependency와 Ketcher adapter를 제거하고 승인된 SMILES fallback으로 되돌린다. 사건 schema와 backend RDKit 경계는 유지한다.
-- 추천: `ketcher-standalone` 추가 승인.
+- 결과: `ketcher-standalone` 추가 승인.
 
 ### APG-002 — 최소 입력과 단계별 차단 matrix
 
-- 상태: Pending user approval
+- 상태: Accepted — 2026-07-12, DEC-024
 - 필요: U-002·U-003은 case 저장, draft generation, claim generation, structure validation과 DOCX export의 차단 기준을 요구한다.
 - 추천 기본값:
   1. case 저장: 빈 단계가 있어도 draft case 저장·재개 허용
@@ -146,7 +148,7 @@
 - 대안 2: 발명 아이디어만으로 generation을 허용한다. 누락 support와 과도한 template 추론 위험 때문에 추천하지 않는다.
 - 비용·데이터 위험: 외부 비용·전송 영향 없음. 입력 항목이 늘어나는 UX 비용이 있다.
 - rollback: validation policy와 form required marker를 이전 schema version으로 되돌리고 저장된 input snapshot은 보존한다.
-- 추천: 위 type-conditioned matrix 승인.
+- 결과: 위 type-conditioned matrix 승인.
 
 ## 8. 계속 적용되는 승인 게이트
 

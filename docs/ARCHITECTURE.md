@@ -34,7 +34,7 @@ PatentPilot MVP는 대한민국용 한국어 특허 초안을 로컬에서 생�
 | ARCH-008 | Accepted | `python-docx`로 한국어 DOCX를 만들고 사용자 제공 구조 이미지를 package 내부에 임베드한다. |
 | ARCH-009 | Accepted | provenance를 input field, draft block, claim limitation과 validation finding 단위로 추적한다. |
 | ARCH-010 | Accepted | 로그인, 업로드, 외부 AI·검색, 신규 구조 자동 생성, 자동 제출과 배포는 MVP 경계 밖이다. |
-| ARCH-011 | Pending approval | Ketcher를 외부 Indigo 없이 로컬 실행하려면 `ketcher-standalone`의 `StandaloneStructServiceProvider`가 필요하다. 승인 전에는 TASK-005의 Ketcher integration을 시작하지 않는다. |
+| ARCH-011 | Accepted | Ketcher는 승인된 `ketcher-standalone`의 `StandaloneStructServiceProvider`로 외부 Indigo 없이 로컬 실행한다. |
 
 ## 3. 시스템 컨텍스트
 
@@ -314,7 +314,7 @@ artifact filename은 서버 생성 UUID를 사용한다. 임시·최종 경로�
 | FastAPI, Uvicorn, Pydantic, pydantic-settings | HTTP, schema, 설정 | 활성 |
 | SQLAlchemy, Alembic | SQLite persistence와 migration | 활성 |
 | React, react-dom, TypeScript, Vite | SPA | 활성 |
-| ketcher-core, ketcher-react | 구조 입력 UI | 승인됨. `ketcher-standalone` 승인 전 integration 대기 |
+| ketcher-core, ketcher-react, ketcher-standalone | 구조 입력 UI와 browser-local struct service | 활성 |
 | RDKit, Pillow | structure parsing과 PNG | 활성 |
 | python-docx, defusedxml | DOCX 생성과 안전한 XML 검사 | 활성 |
 | openai, httpx | 후속 승인 provider 후보 | 설치 허용이나 runtime 비활성 |
@@ -351,7 +351,7 @@ artifact filename은 서버 생성 UUID를 사용한다. 임시·최종 경로�
 - 자유형 agent framework, queue 또는 worker 도입
 - 파괴적 migration 또는 자동 삭제
 - 자동 구조 생성·열거와 법률적 claim 해석 확대
-- `ketcher-standalone` 또는 다른 Ketcher struct service production dependency 추가
+- 승인된 `ketcher-standalone` 외 다른 Ketcher struct service production dependency 추가
 
 ## 18. 변경 이력
 

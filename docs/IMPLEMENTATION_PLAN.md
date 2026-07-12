@@ -115,7 +115,7 @@ Partial 적용 경계:
 | `AC-013` | 실제값의 효과·실시예 초안 반영과 충돌 재검증 | 별도 실험예·비교예 갱신 | 해당 산출물 승인 |
 | `AC-016` | MVP 번호·참조 일관성 | 후속 도면·비교예 번호 | 후속 산출물 승인 |
 | `AC-017` | mock schema·검증 실패 시 finalization 차단 | 실제 GPT·검색 장애 | external provider 승인 |
-| `U-002` | case 저장·generation·claim·export 최소 입력 matrix | 최종 기준은 사용자 승인 대기 | APG-002 승인 |
+| `U-002` | case 저장·generation·claim·export에 DEC-024의 type-conditioned matrix 적용 | 추가 발명 유형별 규칙 | 새 사용자 정책 승인 |
 | `U-005` | 등록 가능성 우선만 제공 | 추가 전략 | 전략 승인 |
 | `U-007` | 입력 없는 예측 수치·결과 금지 | 자동 예시 화합물 | 구조 생성 승인 |
 | `U-016` | 표준 `.docx`, package·render·Word smoke 계획 | 공식 지원 Word matrix | G8 실제 검증과 배포 승인 |
@@ -162,7 +162,7 @@ PRD ID 없이 MVP에서 제외되는 로그인·권한, 실제 외부 AI, 공동
 | M1 Domain | TASK-002 domain-contracts | 입력·출력 schema, provenance, state와 anti-fabrication 규칙 | FR-001~FR-006 적용 부분, FR-101~FR-105, FR-204, FR-206, FR-504, NFR-001~NFR-003, NFR-007, NFR-012 | Python unit, coverage |
 | M1 Persistence | TASK-003 local-persistence-api | SQLite migration, repository, case/snapshot/run API | FR-007, FR-507, NFR-002, NFR-006, NFR-008~NFR-011, U-026, U-027 | migration·API integration |
 | M1 Chemistry | TASK-004 structure-validation | RDKit parsing, canonical 중복, PNG와 source link | FR-402~FR-408 적용 부분, EX-001~EX-003, SC-001, SC-002, AC-009, AC-010 | chemistry unit·PNG 검사 |
-| M2 Input | TASK-005 invention-wizard | 한국어 단계형 폼, Ketcher/SMILES, 성능값 입력·재개 | FR-001~FR-008 적용 부분, FR-104, FR-505, FR-507, AC-001, AC-003, AC-013 | React component·UI integration. APG-001 선행 승인 필요 |
+| M2 Input | TASK-005 invention-wizard | 한국어 단계형 폼, Ketcher/SMILES, 성능값 입력·재개 | FR-001~FR-008 적용 부분, FR-104, FR-505, FR-507, AC-001, AC-003, AC-013 | React component·UI integration, DEC-023 |
 | M3 Draft | TASK-006 grounded-mock-draft | mock provider, 7개 절, 누락 상태, 합성·성능 근거 반영 | P-01, FR-101, FR-301, FR-302, FR-501~FR-503 적용 부분, FR-602, EX-005~EX-008, EX-013, EX-017, SC-004, SC-005 | provider contract·anti-fabrication |
 | M3 Claims | TASK-007 claim-support | 청구항 초안, dependency, support와 전략 일관성 | P-02~P-05 적용 부분, FR-103, FR-303~FR-306, FR-701~FR-703, SC-003, SC-008, AC-004, AC-007, AC-016, AC-018 | claim unit·generation integration |
 | M4 Document | TASK-008 docx-export | python-docx, 구조 임베딩, 경고, 번호·package 검증 | P-07, FR-406, FR-601~FR-606 적용 부분, NFR-004, EX-015, SC-006, SC-007, SC-010, AC-014~AC-016 | DOCX reopen·ZIP·render |
@@ -206,7 +206,7 @@ TASK-001
 - Data/API: persistence 독립 schema
 - Tests: UT-INPUT, UT-PROV, UT-PERF, UT-AF, CT-MOCK schema subset
 - Rollback: domain package와 tests 단일 commit
-- Stop: APG-002 최소 입력 matrix가 승인되지 않았거나 안전하게 정의할 수 없는 claim/chemical policy가 필요
+- Stop: DEC-024를 벗어나는 새 claim/chemical policy가 필요
 
 ### TASK-003 — Local persistence와 API
 
@@ -230,7 +230,7 @@ TASK-001
 - Out: upload, auth, US, browser permanent storage
 - Tests: CT-FORM, CT-REVIEW, ST-UI, responsive smoke
 - Rollback: frontend feature commit
-- Stop: `ketcher-standalone` APG-001 미승인 또는 승인 stack 안에서 Ketcher production build 불가
+- Stop: DEC-023 승인 stack 안에서 Ketcher production build 불가 또는 다른 struct service 필요
 
 ### TASK-006 — Grounded mock draft
 
@@ -316,8 +316,8 @@ TASK-010과 G8 audit의 추가 조건:
 | localhost no-auth 오노출 | 기밀 유출 | loopback bind, Host/Origin, same-origin, CSP | LAN/auth 변경 시 예 |
 | SQLite 평문·보존 미정 | 로컬 기밀 위험 | OS 경계, Git 제외, 제한 문구, synthetic test | encryption/삭제 추가 시 예 |
 | 실제 provider 요구 | 외부 반출·비용 | mock-only fail-closed | 항상 예 |
-| Ketcher local struct provider 누락 | 단계형 구조 editor 구현 불가 | 공식 standalone provider 추가 승인 또는 핵심 UX 재승인 | APG-001 |
-| 최소 입력 정책 미정 | generation/export 정확성 불명 | type-conditioned blocker matrix 승인 | APG-002 |
+| Ketcher local struct provider 호환 실패 | 단계형 구조 editor 구현 불가 | DEC-023 호환 버전 lock, 실패 시 핵심 UX 재승인 | 새 dependency 시 예 |
+| 최소 입력 정책 drift | generation/export 정확성 저하 | DEC-024 schema·test로 고정 | 정책 변경 시 예 |
 
 ## 9. 승인 게이트
 
@@ -332,7 +332,6 @@ TASK-010과 G8 audit의 추가 조건:
 - 인증·권한·LAN/cloud 전략 변경
 - 파일 업로드
 - 원격 push, PR, tag, release 또는 deploy
-- `ketcher-standalone` production dependency와 최소 입력 matrix(APG-001, APG-002)
 
 ## 10. G8/G9 완료 절차
 
