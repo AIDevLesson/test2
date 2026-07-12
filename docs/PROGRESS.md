@@ -1,11 +1,11 @@
 # PatentPilot Project Progress
 
 - Orchestration phase: G2 — TASK
-- Current milestone: M1 Chemistry
-- Active task: None — TASK-004 local checkpoint pending
-- Task status: TASK-004 Done; checkpoint is next
-- Current branch: `codex/task-004-structure-validation`
-- Last local commit: `3df66d7 feat: add local case persistence API`
+- Current milestone: M2 Input
+- Active task: None — TASK-005 local checkpoint pending
+- Task status: TASK-005 Done; checkpoint is next
+- Current branch: `codex/task-005-invention-wizard`
+- Last local commit: `2c5926f feat: add bounded structure validation`
 - Goal baseline commit: `046c94c28824e8c8bc15dbdf16378664261eb8bc`
 - Last updated: 2026-07-12
 
@@ -34,7 +34,8 @@
 - TASK-001 scaffold — 완료, `d1e542e`
 - TASK-002 domain-contracts — 완료, `535b66c`
 - TASK-003 local-persistence-api — 완료, `3df66d7`
-- TASK-004 structure-validation — 완료, local checkpoint pending
+- TASK-004 structure-validation — 완료, `2c5926f`
+- TASK-005 invention-wizard — 완료, local checkpoint pending
 
 ## Pending tasks
 
@@ -51,8 +52,8 @@
 - [x] TASK-001 scaffold — Done
 - [x] TASK-002 domain-contracts — Done
 - [x] TASK-003 local-persistence-api — Done
-- [x] TASK-004 structure-validation — Done; local checkpoint pending
-- [ ] TASK-005 invention-wizard
+- [x] TASK-004 structure-validation — Done, `2c5926f`
+- [x] TASK-005 invention-wizard — Done; local checkpoint pending
 - [ ] TASK-006 grounded-mock-draft
 - [ ] TASK-007 claim-support
 - [ ] TASK-008 docx-export
@@ -79,6 +80,18 @@
 - 없음
 
 ## Last verification
+
+- 2026-07-13 — TASK-005 final verification and review
+  - Korean five-step partial-save/resume form, optional user-entered performance rows and exact same-schema Ketcher/SMILES path
+  - strict nested case-response validation, static conflict/failure messages and no browser persistence/URL body/console path
+  - frontend: 29 passed; statements 85.44%, branches 80.42%, functions 86.31%, lines 87.95%; lint/typecheck/build pass
+  - full backend regression: 435 passed/1 Windows symlink-privilege skip at 88.27% coverage
+  - local desktop/mobile browser smoke: save success, URL unchanged, no horizontal overflow; runtime mock-only/no-egress state visible
+  - `npm audit --omit=dev --audit-level=high`: 0 vulnerabilities
+  - resolved High: typing-time trim removed Korean spaces; normalization now occurs only at save boundary
+  - resolved High: Ketcher declaration/default export differed from actual named ESM export; adapter uses actual named export with regression
+  - resolved High: nested API inputs/findings accepted unknown response fields; exact boundary validation added
+  - final review: Critical 0, High 0
 
 - 2026-07-12 — TASK-004 final verification and independent re-review
   - exact approved locks: RDKit 2026.3.3, Pillow 12.3.0, transitive numpy 2.5.1; `pip check` and freeze parity pass
@@ -239,6 +252,6 @@
 
 ## Next automatic action
 
-1. TASK-004 변경만 stage하고 `feat: add bounded structure validation` 로컬 checkpoint를 만든다.
-2. local `main`을 fast-forward하고 upstream에는 push하지 않는다.
-3. TASK-005 invention-wizard 문서를 하나의 active task로 만들고 단계형 한국어 입력 UI를 구현한다.
+1. TASK-005 변경만 stage하고 `feat: add invention input wizard` 로컬 checkpoint를 만든다.
+2. local `main`만 fast-forward하고 remote에는 push하지 않는다.
+3. TASK-006 grounded-mock-draft 문서를 하나의 active task로 만들고 입력 근거 기반 mock 초안을 구현한다.

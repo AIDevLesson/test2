@@ -32,6 +32,26 @@ select {
   font: inherit;
 }
 
+button {
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 12px;
+  background: #176347;
+  color: white;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+button.secondary {
+  border: 1px solid #b8cbc3;
+  background: white;
+  color: #245c4b;
+}
+
 .app-shell {
   width: min(1120px, calc(100% - 32px));
   margin: 0 auto;
@@ -217,6 +237,162 @@ main {
   line-height: 1.6;
 }
 
+.resume-row,
+.wizard-actions {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+}
+.resume-row {
+  margin-bottom: 24px;
+}
+.resume-row label {
+  margin: 0;
+}
+.resume-row select {
+  min-width: 260px;
+}
+.stepper {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin: 0 0 28px;
+  padding: 0;
+  list-style: none;
+}
+.stepper li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #edf2ef;
+  color: #63716c;
+  font-size: 0.82rem;
+}
+.stepper span {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 50%;
+  background: white;
+}
+.stepper .active,
+.stepper .done {
+  background: #dff3e9;
+  color: #176347;
+  font-weight: 800;
+}
+.step-panel {
+  min-height: 360px;
+  padding: clamp(20px, 4vw, 34px);
+  border-radius: 18px;
+  background: #f7faf8;
+}
+.step-panel label {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 18px;
+  font-weight: 700;
+}
+.step-panel input,
+.step-panel textarea,
+.step-panel select,
+.resume-row select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #bdcbc5;
+  border-radius: 10px;
+  background: white;
+  color: #15242c;
+}
+.step-panel textarea {
+  resize: vertical;
+  line-height: 1.55;
+}
+.help {
+  margin-bottom: 20px !important;
+  font-size: 0.88rem;
+}
+.wizard-actions {
+  justify-content: space-between;
+  margin-top: 18px;
+}
+.save-notice {
+  margin-top: 14px !important;
+  padding: 12px;
+  border-radius: 10px;
+  background: #e8f4ee;
+}
+.review-grid {
+  display: grid;
+  gap: 10px;
+}
+.review-grid div {
+  padding: 14px;
+  border-radius: 10px;
+  background: white;
+}
+.review-grid dt {
+  color: #65736e;
+  font-size: 0.8rem;
+}
+.review-grid dd {
+  margin: 5px 0 0;
+  overflow-wrap: anywhere;
+}
+.finding-box,
+.ready-box {
+  margin: 18px 0;
+  padding: 16px;
+  border-radius: 12px;
+}
+.finding-box {
+  background: #fff3dc;
+}
+.ready-box {
+  background: #dff3e9;
+}
+.ketcher-placeholder,
+.ketcher-wrap {
+  margin-bottom: 18px;
+}
+.ketcher-canvas {
+  height: 440px;
+  margin-bottom: 10px;
+  overflow: hidden;
+  border: 1px solid #bdcbc5;
+  border-radius: 12px;
+  background: white;
+}
+.performance-form {
+  display: grid;
+  gap: 4px;
+  margin-top: 20px;
+  padding: 18px;
+  border: 1px solid #d0dcd7;
+  border-radius: 12px;
+}
+.performance-form legend {
+  padding: 0 6px;
+  font-weight: 800;
+}
+.performance-list {
+  padding: 0;
+  list-style: none;
+}
+.performance-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: white;
+}
+
 @media (max-width: 760px) {
   .app-shell {
     padding-top: 28px;
@@ -228,8 +404,20 @@ main {
   }
 
   .runtime-grid,
-  .workflow-grid {
+  .workflow-grid,
+  .stepper {
     grid-template-columns: 1fr;
+  }
+
+  .stepper li {
+    padding: 8px 10px;
+  }
+  .resume-row {
+    display: block;
+  }
+  .resume-row select {
+    margin-top: 8px;
+    min-width: 0;
   }
 }
 
@@ -243,6 +431,7 @@ main {
   }
 
   .warning-mark {
+    width: 56px;
     margin-bottom: 16px;
   }
 

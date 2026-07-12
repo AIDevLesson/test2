@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { fetchRuntimeState, type RuntimeState } from "./runtime";
+import { InventionWizard } from "./InventionWizard";
 
 type RuntimeView =
   | { status: "loading" }
@@ -82,6 +83,8 @@ export function App() {
             </li>
           </ol>
         </section>
+
+        <InventionWizard />
 
         <p className="prior-art-notice">
           외부 선행기술 조사는 수행하지 않습니다. 배경기술은 사용자가 입력한
