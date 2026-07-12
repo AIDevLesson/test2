@@ -1,40 +1,72 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import UTC, datetime
 
 import pytest
 from patentpilot.domain import (
+    CANONICALIZATION_SCHEME,
+    STRUCTURE_POLICY_VERSION,
     CaseStatus,
     Disposition,
     FindingSeverity,
     InputSnapshot,
     InventionType,
+    NonValidStructureAssessment,
     RunStatus,
-    StructureAssessment,
+    StructureAssessmentOutcome,
+    StructureAssessmentResult,
+    StructureFailureCode,
     StructureInput,
     StructureValidationStatus,
     ValidationFinding,
+    ValidStructureAssessment,
     can_transition_run,
+    compute_canonical_sha256,
+    compute_structure_key_sha256,
     validate_generation_readiness,
 )
-from patentpilot.domain.base import value_sha256
 from pydantic import ValidationError
 
 
 def make_assessment(
     snapshot: InputSnapshot,
     status: StructureValidationStatus,
-    *,
-    digest: str | None = None,
-) -> StructureAssessment:
+) -> StructureAssessmentResult:
     smiles = snapshot.inputs.representative_smiles.value
-    assert smiles is not None
-    return StructureAssessment(
+    source_reference = snapshot.representative_smiles_reference()
+    assert smiles is not None and source_reference is not None
+    if status is StructureValidationStatus.VALID:
+        return ValidStructureAssessment(
+            case_id=snapshot.case_id,
+            snapshot_id=snapshot.snapshot_id,
+            source_reference=source_reference,
+            tool_version="synthetic-rules-test-v1",
+            canonical_isomeric_smiles=smiles,
+            canonical_sha256=compute_canonical_sha256(smiles),
+            structure_key_sha256=compute_structure_key_sha256(
+                canonicalization_scheme=CANONICALIZATION_SCHEME,
+                policy_version=STRUCTURE_POLICY_VERSION,
+                tool_version="synthetic-rules-test-v1",
+                canonical_isomeric_smiles=smiles,
+            ),
+            atom_count=1,
+            bond_count=0,
+            component_count=1,
+        )
+    if status is StructureValidationStatus.AMBIGUOUS:
+        return NonValidStructureAssessment(
+            case_id=snapshot.case_id,
+            snapshot_id=snapshot.snapshot_id,
+            source_reference=source_reference,
+            outcome=StructureAssessmentOutcome.AMBIGUOUS,
+            code=StructureFailureCode.STEREOCHEMISTRY_UNSPECIFIED,
+        )
+    return NonValidStructureAssessment(
+        case_id=snapshot.case_id,
         snapshot_id=snapshot.snapshot_id,
-        smiles_sha256=digest or value_sha256(smiles),
-        status=status,
-        assessed_at=datetime(2099, 1, 1, tzinfo=UTC),
+        source_reference=source_reference,
+        outcome=StructureAssessmentOutcome.INVALID,
+        code=StructureFailureCode.SMILES_PARSE_FAILED,
     )
 
 
@@ -81,9 +113,11 @@ def test_user_structure_requires_trusted_validation_before_generation(
     )
 
     pending = validate_generation_readiness(snapshot)
+    assessment = make_assessment(snapshot, StructureValidationStatus.VALID)
     valid = validate_generation_readiness(
         snapshot,
-        make_assessment(snapshot, StructureValidationStatus.VALID),
+        assessment,
+        structure_assessment_resolver=lambda _snapshot: assessment,
     )
 
     assert {finding.code for finding in pending.findings} == {"STRUCTURE_VALIDATION_REQUIRED"}
@@ -111,11 +145,15 @@ def test_invalid_provided_structure_blocks_every_invention_type(
 def test_stale_structure_assessment_cannot_unlock_generation(
     snapshot_factory: Callable[..., InputSnapshot],
 ) -> None:
-    snapshot = snapshot_factory(
+    source = snapshot_factory(
         invention_type=InventionType.NEW_COMPOUND,
         structure=StructureInput(smiles="C"),
     )
-    stale = make_assessment(snapshot, StructureValidationStatus.VALID, digest="0" * 64)
+    stale = make_assessment(source, StructureValidationStatus.VALID)
+    snapshot = snapshot_factory(
+        invention_type=InventionType.NEW_COMPOUND,
+        structure=StructureInput(smiles="N"),
+    )
 
     readiness = validate_generation_readiness(snapshot, stale)
 

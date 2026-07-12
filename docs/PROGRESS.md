@@ -1,11 +1,11 @@
 # PatentPilot Project Progress
 
-- Orchestration phase: G6 — COMMIT
-- Current milestone: M1 Persistence
-- Active task: TASK-003 local-persistence-api
-- Task status: Done
-- Current branch: `codex/task-003-local-persistence-api`
-- Last local commit: `535b66c feat: define PatentPilot domain contracts`
+- Orchestration phase: G2 — TASK
+- Current milestone: M1 Chemistry
+- Active task: None — TASK-004 local checkpoint pending
+- Task status: TASK-004 Done; checkpoint is next
+- Current branch: `codex/task-004-structure-validation`
+- Last local commit: `3df66d7 feat: add local case persistence API`
 - Goal baseline commit: `046c94c28824e8c8bc15dbdf16378664261eb8bc`
 - Last updated: 2026-07-12
 
@@ -33,7 +33,8 @@
 
 - TASK-001 scaffold — 완료, `d1e542e`
 - TASK-002 domain-contracts — 완료, `535b66c`
-- TASK-003 local-persistence-api — 완료, commit hash는 Git 생성 후 보고
+- TASK-003 local-persistence-api — 완료, `3df66d7`
+- TASK-004 structure-validation — 완료, local checkpoint pending
 
 ## Pending tasks
 
@@ -50,7 +51,7 @@
 - [x] TASK-001 scaffold — Done
 - [x] TASK-002 domain-contracts — Done
 - [x] TASK-003 local-persistence-api — Done
-- [ ] TASK-004 structure-validation
+- [x] TASK-004 structure-validation — Done; local checkpoint pending
 - [ ] TASK-005 invention-wizard
 - [ ] TASK-006 grounded-mock-draft
 - [ ] TASK-007 claim-support
@@ -78,6 +79,18 @@
 - 없음
 
 ## Last verification
+
+- 2026-07-12 — TASK-004 final verification and independent re-review
+  - exact approved locks: RDKit 2026.3.3, Pillow 12.3.0, transitive numpy 2.5.1; `pip check` and freeze parity pass
+  - strict local chemistry: bounded parser, numeric overflow and stereo-loss guards, canonical roundtrip, exact source reassessment and no raw diagnostic leakage
+  - fixed 600×400 RGB depiction: canonical-only coordinates, metadata disabled, PNG CRC/chunk/zlib/Pillow decode/no-trailing/nonblank checks and deterministic alias rendering
+  - readiness and duplicate gates require a trusted full reassessment resolver; forged canonical, stale source, locator/hash and source-to-identity conflicts fail closed
+  - focused chemistry/readiness: 116 passed
+  - full backend branch coverage: 435 passed/1 Windows symlink-privilege skip at 88.27%; adapter 86%, structure domain 88%
+  - frontend: format/lint/typecheck pass, 20 passed at 97.05% branch coverage, production build pass
+  - localhost health/runtime smoke, `npm audit --omit=dev`, secret/artifact/import/scope/diff audits: pass
+  - independent final reviews: Critical 0, High 0, Medium 0, task-scope violation 0
+  - full wrapper note: one run reached frontend after backend passed but stopped on CRLF materialization; after line-ending normalization another run hit the pre-existing 2-second performance assertion at 2.002268 seconds. The identical backend coverage gate and every remaining component passed separately; no threshold or existing validator was weakened.
 
 - 2026-07-12 — TASK-003 final verification and review
   - SQLAlchemy 2.0.51 and Alembic 1.18.5 exact locks; `pip freeze` parity and `pip check`: pass
@@ -192,6 +205,14 @@
 - Resolved High: candidate/reference and clause/assertion validation complexity remained exploitable within schema caps; semantic indexes, explicit budgets and block-local caches bound the work.
 - Resolved High: TASK-003 production same-origin, unbounded body, query/access/error logging and dangling reparse gaps were reproduced and closed with regression tests.
 - Resolved High: TASK-003 concurrent CAS and real SQLite PATCH/stale behavior now have permanent thread and API integration evidence.
+- Resolved High: TASK-004 RDKit numeric overflow and stereo cleanup could silently change a user structure.
+  - Resolution: pre-parser isotope/H/charge/map guards plus raw-to-specified stereo reconciliation and exact adversarial regressions.
+- Resolved High: a current source reference did not prove that a supplied canonical structure came from that raw SMILES.
+  - Resolution: depiction re-assesses raw input; readiness and duplicate detection require equal trusted reassessment results.
+- Resolved High: constructed source/case/hash values and conflicting duplicate locators could bypass domain intent.
+  - Resolution: full revalidation, safe failure construction, current-source checks and locator/source identity invariants.
+- Resolved Medium: domain PNG and unexpected RDKit exception contracts were incomplete.
+  - Resolution: CRC/chunk/zlib/scanline validation and internal-failure classification without raw exception leakage.
 - Open Critical: 0
 - Open High: 0
 
@@ -206,6 +227,9 @@
 - 신규 구조 자동 생성·Markush 검증
 - ChemDraw round-trip
 - 로그인, 권한, 다중 사용자, LAN/cloud 배포
+- Optional subprocess isolation if a future policy requires a hard-preemptive RDKit timeout
+- TASK-005/TASK-006 application wiring must use `RdkitChemistryService.assess` for readiness and duplicate reassessment resolvers
+- Stabilize the pre-existing TASK-002 2-second performance assertion against host load without weakening its complexity guarantee
 
 ## Remote operation baseline
 
@@ -215,6 +239,6 @@
 
 ## Next automatic action
 
-1. TASK-003 local checkpoint commit을 생성한다.
-2. `codex/task-004-structure-validation` branch와 단일 active task 기록을 만든다.
-3. 승인된 RDKit/Pillow exact version을 확인하고 사용자 제공 SMILES의 local-only validation을 구현한다.
+1. TASK-004 변경만 stage하고 `feat: add bounded structure validation` 로컬 checkpoint를 만든다.
+2. local `main`을 fast-forward하고 upstream에는 push하지 않는다.
+3. TASK-005 invention-wizard 문서를 하나의 active task로 만들고 단계형 한국어 입력 UI를 구현한다.

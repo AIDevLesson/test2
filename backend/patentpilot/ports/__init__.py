@@ -1,5 +1,6 @@
 """Application-facing ports for infrastructure adapters."""
 
+from patentpilot.ports.chemistry import ChemistryService
 from patentpilot.ports.persistence import (
     ArtifactKind,
     ArtifactMetadataRecord,
@@ -24,6 +25,7 @@ __all__ = [
     "ArtifactStatus",
     "CaseRecord",
     "CaseRepository",
+    "ChemistryService",
     "GenerationRunRecord",
     "GenerationRunRepository",
     "PendingRunConflictError",

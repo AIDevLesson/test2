@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from pydantic import Field
 
 from patentpilot.domain.base import DomainModel
@@ -9,10 +11,20 @@ from patentpilot.domain.enums import (
     CaseStatus,
     InventionType,
     RunStatus,
-    StructureValidationStatus,
 )
 from patentpilot.domain.findings import ValidationFinding, blocking_finding
-from patentpilot.domain.inputs import InputSnapshot, StructureAssessment
+from patentpilot.domain.inputs import InputSnapshot
+from patentpilot.domain.structures import (
+    NonValidStructureAssessment,
+    StructureAssessmentResult,
+    ValidStructureAssessment,
+)
+
+# This callable must rerun trusted chemistry assessment from the supplied snapshot.
+StructureAssessmentResolver = Callable[
+    [InputSnapshot],
+    StructureAssessmentResult | None,
+]
 
 REQUIRED_GENERATION_FIELDS = (
     "invention_type",
@@ -61,9 +73,50 @@ def _missing_field_finding(snapshot: InputSnapshot, field_name: str) -> Validati
 
 def validate_generation_readiness(
     snapshot: InputSnapshot,
-    structure_assessment: StructureAssessment | None = None,
+    structure_assessment: StructureAssessmentResult | None = None,
+    *,
+    structure_assessment_resolver: StructureAssessmentResolver | None = None,
 ) -> GenerationReadiness:
-    """Return blockers without changing or completing the user's partial input."""
+    """Return blockers; valid chemistry requires equality with a trusted reassessment."""
+
+    assessment_is_current = False
+    verified_valid_assessment = False
+    if isinstance(structure_assessment, ValidStructureAssessment):
+        try:
+            structure_assessment = ValidStructureAssessment.model_validate(structure_assessment)
+            current_reference = snapshot.representative_smiles_reference()
+            assessment_is_current = (
+                current_reference is not None
+                and structure_assessment.case_id == snapshot.case_id
+                and structure_assessment.snapshot_id == snapshot.snapshot_id
+                and structure_assessment.source_reference == current_reference
+                and snapshot.reference_is_current(current_reference)
+            )
+            resolved = (
+                structure_assessment_resolver(snapshot)
+                if structure_assessment_resolver is not None
+                else None
+            )
+            verified_valid_assessment = (
+                isinstance(resolved, ValidStructureAssessment)
+                and ValidStructureAssessment.model_validate(resolved) == structure_assessment
+            )
+        except Exception:
+            assessment_is_current = False
+            verified_valid_assessment = False
+    elif isinstance(structure_assessment, NonValidStructureAssessment):
+        try:
+            structure_assessment = NonValidStructureAssessment.model_validate(structure_assessment)
+            current_reference = snapshot.representative_smiles_reference()
+            assessment_is_current = (
+                current_reference is not None
+                and structure_assessment.case_id == snapshot.case_id
+                and structure_assessment.snapshot_id == snapshot.snapshot_id
+                and structure_assessment.source_reference == current_reference
+                and snapshot.reference_is_current(current_reference)
+            )
+        except Exception:
+            assessment_is_current = False
 
     findings: list[ValidationFinding] = []
     for field_name in REQUIRED_GENERATION_FIELDS:
@@ -121,7 +174,7 @@ def validate_generation_readiness(
                 message_key="structure_validation_required",
             )
         )
-    elif not structure_assessment.matches(snapshot):
+    elif not assessment_is_current:
         findings.append(
             blocking_finding(
                 case_id=snapshot.case_id,
@@ -132,21 +185,19 @@ def validate_generation_readiness(
                 message_key="structure_assessment_mismatch",
             )
         )
-    elif structure_assessment.status is StructureValidationStatus.NOT_VALIDATED:
-        findings.append(
-            blocking_finding(
-                case_id=snapshot.case_id,
-                snapshot_id=snapshot.snapshot_id,
-                rule_id="VAL-STRUCT-002",
-                field_path="/inputs/representative_smiles",
-                code="STRUCTURE_VALIDATION_REQUIRED",
-                message_key="structure_validation_required",
+    elif isinstance(structure_assessment, ValidStructureAssessment):
+        if not verified_valid_assessment:
+            findings.append(
+                blocking_finding(
+                    case_id=snapshot.case_id,
+                    snapshot_id=snapshot.snapshot_id,
+                    rule_id="VAL-STRUCT-004",
+                    field_path="/inputs/representative_smiles",
+                    code="STRUCTURE_ASSESSMENT_MISMATCH",
+                    message_key="structure_assessment_mismatch",
+                )
             )
-        )
-    elif structure_assessment.status in {
-        StructureValidationStatus.INVALID,
-        StructureValidationStatus.AMBIGUOUS,
-    }:
+    else:
         findings.append(
             blocking_finding(
                 case_id=snapshot.case_id,

@@ -39,6 +39,13 @@ from patentpilot.domain.enums import (
     StructureValidationStatus,
 )
 from patentpilot.domain.provenance import InputFieldReference, Provenance
+from patentpilot.domain.structures import (
+    STRUCTURE_SOURCE_FIELD_PATH,
+    NonValidStructureAssessment,
+    StructureAssessmentOutcome,
+    StructureAssessmentResult,
+    ValidStructureAssessment,
+)
 
 FeatureText = Annotated[
     str,
@@ -368,6 +375,22 @@ class InputSnapshot(DomainModel):
             )
         return tuple(references)
 
+    def representative_smiles_reference(self) -> InputFieldReference | None:
+        """Return the one exact current source reference for user-provided SMILES."""
+
+        input_value = self.inputs.representative_smiles
+        if input_value.value is None:
+            return None
+        references = input_value.provenance.source_references
+        if len(references) != 1 or not isinstance(references[0], InputFieldReference):
+            raise ValueError("Representative SMILES source binding is invalid.")
+        reference = references[0]
+        if reference.field_path != STRUCTURE_SOURCE_FIELD_PATH or not self.reference_is_current(
+            reference
+        ):
+            raise ValueError("Representative SMILES source binding is invalid.")
+        return reference
+
     def value_for_reference(self, reference: InputFieldReference) -> object | None:
         if reference.case_id != self.case_id or reference.snapshot_id != self.snapshot_id:
             return None
@@ -411,27 +434,81 @@ class InputSnapshot(DomainModel):
 class StructureAssessment(DomainModel):
     """Trusted server-side result; public input schemas must never accept this model."""
 
+    case_id: UUID
     snapshot_id: UUID
+    source_reference: InputFieldReference
     smiles_sha256: str = Field(pattern=SHA256_PATTERN)
     status: StructureValidationStatus
     assessed_at: AwareDatetime
 
+    @model_validator(mode="after")
+    def validate_source_binding(self) -> StructureAssessment:
+        if (
+            self.source_reference.case_id != self.case_id
+            or self.source_reference.snapshot_id != self.snapshot_id
+            or self.source_reference.field_path != STRUCTURE_SOURCE_FIELD_PATH
+            or self.source_reference.value_sha256 != self.smiles_sha256
+        ):
+            raise ValueError("Structure assessment source binding is inconsistent.")
+        return self
+
     @classmethod
     def pending_for(cls, snapshot: InputSnapshot) -> StructureAssessment:
         smiles = snapshot.inputs.representative_smiles.value
-        if smiles is None:
+        source_reference = snapshot.representative_smiles_reference()
+        if smiles is None or source_reference is None:
             raise ValueError("A structure assessment requires user-provided SMILES.")
         return cls(
+            case_id=snapshot.case_id,
             snapshot_id=snapshot.snapshot_id,
-            smiles_sha256=value_sha256(smiles),
+            source_reference=source_reference,
+            smiles_sha256=source_reference.value_sha256,
             status=StructureValidationStatus.NOT_VALIDATED,
             assessed_at=datetime.now(UTC),
         )
 
+    @classmethod
+    def from_result(
+        cls,
+        result: StructureAssessmentResult,
+        *,
+        assessed_at: datetime | None = None,
+    ) -> StructureAssessment:
+        """Project a typed result to legacy status; this is not readiness authority."""
+
+        if isinstance(result, ValidStructureAssessment):
+            result = ValidStructureAssessment.model_validate(result)
+            status = StructureValidationStatus.VALID
+        elif isinstance(result, NonValidStructureAssessment):
+            result = NonValidStructureAssessment.model_validate(result)
+            status = (
+                StructureValidationStatus.AMBIGUOUS
+                if result.outcome is StructureAssessmentOutcome.AMBIGUOUS
+                else StructureValidationStatus.INVALID
+            )
+        else:  # pragma: no cover - closed union defense for untyped callers
+            raise TypeError("Unsupported structure assessment result.")
+        return cls(
+            case_id=result.case_id,
+            snapshot_id=result.snapshot_id,
+            source_reference=result.source_reference,
+            smiles_sha256=result.source_reference.value_sha256,
+            status=status,
+            assessed_at=assessed_at or datetime.now(UTC),
+        )
+
     def matches(self, snapshot: InputSnapshot) -> bool:
         smiles = snapshot.inputs.representative_smiles.value
+        try:
+            source_reference = snapshot.representative_smiles_reference()
+        except ValueError:
+            return False
         return (
             smiles is not None
+            and source_reference is not None
+            and self.case_id == snapshot.case_id
             and self.snapshot_id == snapshot.snapshot_id
+            and self.source_reference == source_reference
+            and self.smiles_sha256 == source_reference.value_sha256
             and self.smiles_sha256 == value_sha256(smiles)
         )

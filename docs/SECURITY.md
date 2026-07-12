@@ -36,7 +36,7 @@
 | TB-02 | API → 애플리케이션 서비스 | 잘못된 상태 전이, 사건 혼합, IDOR 형태의 로컬 오용 | UUID 검증, typed command, 명시적 상태 머신, repository 단위 조회 |
 | TB-03 | 애플리케이션 → model provider | 기밀 반출, prompt/output 조작, 스키마 이탈 | mock-only registry, 외부 provider 미등록, schema 검증, fail-closed |
 | TB-04 | 애플리케이션 → SQLite | SQL injection, 평문 유출, 동시 갱신 손실 | SQLAlchemy binding, transaction, optimistic version, Git 제외 |
-| TB-05 | 애플리케이션 → RDKit | 악성·과대 구조 입력, 파싱 오류, 과도한 계산 | 입력 길이 제한, 로컬 parsing, timeout 경계, 실패 시 추정 금지 |
+| TB-05 | 애플리케이션 → RDKit | 악성·과대 구조 입력, 파싱 오류, 과도한 계산 | 입력 길이·원자·결합·component 정적 예산, 로컬 parsing 직렬화, 실패 시 추정 금지. in-process hard timeout은 보장하지 않으며 필요 시 별도 process 격리를 승인받아야 함 |
 | TB-06 | 검증된 draft → DOCX | 외부 링크, 경로 조작, 구조 누락, XML 오류 | 서버 생성 경로, python-docx, embedded image, export 후 package 검사 |
 | TB-07 | 향후 외부 AI·검색 | 보존, 비용, 하위처리자, 기밀·법률 위험 | 현재 미구현·차단, 별도 승인 후 재설계 |
 
