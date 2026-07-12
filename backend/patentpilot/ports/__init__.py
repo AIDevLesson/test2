@@ -37,3 +37,16 @@ __all__ = [
     "UnitOfWorkFactory",
     "VersionConflictError",
 ]
+from patentpilot.ports.generation import (
+    DraftGenerationError,
+    DraftInputNotReadyError,
+    DraftProvider,
+    UnsafeDraftError,
+)
+
+__all__ = [
+    "DraftGenerationError",
+    "DraftInputNotReadyError",
+    "DraftProvider",
+    "UnsafeDraftError",
+]

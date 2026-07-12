@@ -1,11 +1,11 @@
 # PatentPilot Project Progress
 
 - Orchestration phase: G2 — TASK
-- Current milestone: M2 Input
-- Active task: None — TASK-005 local checkpoint pending
-- Task status: TASK-005 Done; checkpoint is next
-- Current branch: `codex/task-005-invention-wizard`
-- Last local commit: `2c5926f feat: add bounded structure validation`
+- Current milestone: M3 Draft
+- Active task: None — TASK-006 local checkpoint pending
+- Task status: TASK-006 Done; checkpoint is next
+- Current branch: `codex/task-006-grounded-mock-draft`
+- Last local commit: `10477e9 feat: add invention input wizard`
 - Goal baseline commit: `046c94c28824e8c8bc15dbdf16378664261eb8bc`
 - Last updated: 2026-07-12
 
@@ -35,7 +35,8 @@
 - TASK-002 domain-contracts — 완료, `535b66c`
 - TASK-003 local-persistence-api — 완료, `3df66d7`
 - TASK-004 structure-validation — 완료, `2c5926f`
-- TASK-005 invention-wizard — 완료, local checkpoint pending
+- TASK-005 invention-wizard — 완료, `10477e9`
+- TASK-006 grounded-mock-draft — 완료, local checkpoint pending
 
 ## Pending tasks
 
@@ -54,7 +55,7 @@
 - [x] TASK-003 local-persistence-api — Done
 - [x] TASK-004 structure-validation — Done, `2c5926f`
 - [x] TASK-005 invention-wizard — Done; local checkpoint pending
-- [ ] TASK-006 grounded-mock-draft
+- [x] TASK-006 grounded-mock-draft — Done; local checkpoint pending
 - [ ] TASK-007 claim-support
 - [ ] TASK-008 docx-export
 - [ ] TASK-009 security-hardening
@@ -80,6 +81,17 @@
 - 없음
 
 ## Last verification
+
+- 2026-07-13 — TASK-006 final verification and review
+  - deterministic UUIDv5 local mock provider, exact seven specification sections and one missing claims block
+  - optional missing markers, required-input rejection, exact synthesis/performance provenance and anti-fabrication fail-closed
+  - supported performance metrics and paired CIE coordinates pass; standalone coordinate and unclassified numeric values remain blocked
+  - user-provided KR/WO/Korean-labeled identifiers remain `user_confirmed`; no external search or source-grounded promotion
+  - provider suite: 23 passed at 98% focused coverage; Ruff and strict mypy pass for 66 files
+  - full backend: 457 passed/1 Windows symlink-privilege skip before one pre-existing 2-second performance assertion reached 2.168 seconds; 88.73% coverage
+  - identical performance test passed immediately alone; validator and threshold unchanged; `pip check` pass
+  - dependency/API/persistence/migration/frontend/network/random/clock/logging scope changes: 0
+  - final review: Critical 0, High 0
 
 - 2026-07-13 — TASK-005 final verification and review
   - Korean five-step partial-save/resume form, optional user-entered performance rows and exact same-schema Ketcher/SMILES path
@@ -252,6 +264,6 @@
 
 ## Next automatic action
 
-1. TASK-005 변경만 stage하고 `feat: add invention input wizard` 로컬 checkpoint를 만든다.
+1. TASK-006 변경만 stage하고 `feat: add grounded mock draft provider` 로컬 checkpoint를 만든다.
 2. local `main`만 fast-forward하고 remote에는 push하지 않는다.
-3. TASK-006 grounded-mock-draft 문서를 하나의 active task로 만들고 입력 근거 기반 mock 초안을 구현한다.
+3. TASK-007 claim-support 문서를 하나의 active task로 만들고 보수적 청구항·support graph를 구현한다.
