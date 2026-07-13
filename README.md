@@ -6,8 +6,8 @@ OLED 소재 연구원이 입력한 발명정보와 사용자 제공 구조를 �
 
 ## 현재 상태
 
-- Orchestration phase: G2 — TASK
-- 구현 상태: 로컬 MVP core flow 구현 완료, 최종 G9 audit 진행 중
+- Orchestration phase: G9 — COMPLETE
+- 구현 상태: 대한민국용 한국어 로컬 MVP 구현·검증 완료
 - 대상 환경: Windows 로컬 개발 환경
 - 외부 AI: 사용하지 않음, mock provider only
 - 외부 전송: 금지

@@ -5,7 +5,7 @@
 - Created: 2026-07-13
 - Updated: 2026-07-13
 - Branch: `codex/task-010-mvp-e2e-audit`
-- Commit: Pending (this checkpoint)
+- Commit: `e94445b feat: complete local patent drafting flow`
 
 ## Scope
 

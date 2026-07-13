@@ -1,11 +1,11 @@
 # PatentPilot Project Progress
 
-- Orchestration phase: G8 — MVP AUDIT
-- Current milestone: M6 MVP Audit
-- Active task: TASK-010 mvp-e2e-audit
-- Task status: Done; local checkpoint pending
-- Current branch: `codex/task-010-mvp-e2e-audit`
-- Last local commit: `c2f551d fix: harden local security boundaries`
+- Orchestration phase: G9 — COMPLETE
+- Current milestone: Local MVP Complete
+- Active task: None
+- Task status: None
+- Current branch: `main`
+- Last local implementation commit: `e94445b feat: complete local patent drafting flow`
 - Goal baseline commit: `046c94c28824e8c8bc15dbdf16378664261eb8bc`
 - Last updated: 2026-07-13
 
@@ -40,6 +40,7 @@
 - TASK-007 claim-support — 완료, `c055b90`
 - TASK-008 docx-export — 완료, `d439e40`
 - TASK-009 security-hardening — 완료, `c2f551d`
+- TASK-010 mvp-e2e-audit — 완료, `e94445b`
 
 ## Pending tasks
 
@@ -62,7 +63,7 @@
 - [x] TASK-007 claim-support — Done, `c055b90`
 - [x] TASK-008 docx-export — Done, `d439e40`
 - [x] TASK-009 security-hardening — Done, `c2f551d`
-- [x] TASK-010 mvp-e2e-audit — Done; local checkpoint pending
+- [x] TASK-010 mvp-e2e-audit — Done, `e94445b`
 
 ## Approval gates
 
@@ -320,6 +321,15 @@
 
 ## Next automatic action
 
-1. TASK-010 변경만 stage하고 `feat: complete local patent drafting flow` 로컬 checkpoint를 만든다.
-2. local `main`만 fast-forward하고 remote에는 push하지 않는다.
-3. `docs/PROGRESS.md`를 G9 Complete로 마감하고 최종 로컬 보고를 작성한다.
+없음. G9 완료 후 post-MVP 개선, remote push, PR, release 또는 deployment는 새 사용자 승인 전 시작하지 않는다.
+
+## G9 completion
+
+- MVP requirements: Included 87개와 Partial 45개의 승인된 적용 범위 구현·검증 완료
+- Final quality command: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\check.ps1`
+- Local development: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\dev.ps1`
+- Local production: README의 `PATENTPILOT_ENV=production` PowerShell 절차 사용
+- Checks not executed: browser control policy가 localhost URL을 차단하여 live in-app desktop/mobile visual automation 미실행; Python vulnerability scanner 미설치
+- Remaining risks: 로컬 평문 SQLite/DOCX, 동일 Windows 계정·동기화 도구, crash 후 stale pending, future template-version history, Ketcher bundle size
+- Remote state: `origin/main`은 Goal 시작 baseline `046c94c` 그대로이며 push, PR, tag, release, deployment 없음
+- Completion document checkpoint: pending immediately after this file state
