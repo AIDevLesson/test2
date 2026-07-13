@@ -2,8 +2,8 @@
 
 - 문서 상태: Active
 - 최초 작성일: 2026-07-12
-- 최종 수정일: 2026-07-12
-- 계획 범위: G1 PLAN부터 G9 COMPLETE까지
+- 최종 수정일: 2026-07-14
+- 계획 범위: G1 PLAN부터 G9 COMPLETE 및 승인된 M7 post-MVP quality cycle
 - 근거: `PRD.md` v0.4, `docs/DECISIONS.md`, `docs/SECURITY.md`, `docs/ARCHITECTURE.md`, `docs/TEST_PLAN.md`
 
 ## 1. 실행 원칙
@@ -168,6 +168,9 @@ PRD ID 없이 MVP에서 제외되는 로그인·권한, 실제 외부 AI, 공동
 | M4 Document | TASK-008 docx-export | python-docx, 구조 임베딩, 경고, 번호·package 검증 | P-07, FR-406, FR-601~FR-606 적용 부분, NFR-004, EX-015, SC-006, SC-007, SC-010, AC-014~AC-016 | DOCX reopen·ZIP·render |
 | M5 Security | TASK-009 security-hardening | loopback, no-egress, logging, error, 금지 기능 부재 | P-08, FR-704~FR-706, NFR-003, NFR-008, NFR-009, EX-016, EX-018, SC-009, AC-017, AC-019~AC-021 | security integration·secret audit |
 | M6 Audit | TASK-010 mvp-e2e-audit | core E2E, performance update, a11y, responsive, build, traceability | 모든 Included·Partial 적용 범위 | 전체 gate, requirement audit |
+| M7 Quality | TASK-011 input-clarity-red-team — Done | 입력 필수성·도움말·검토·오류 명료화, 데이터 유실·접근성·모바일 hardening | FR-001~FR-008 적용 부분, FR-101, FR-102, FR-105, FR-504~FR-507 적용 부분, NFR-005~NFR-007, DEC-025 | component·a11y·responsive·full regression 통과 |
+| M7 Quality | TASK-012 grounded-draft-quality — Ready | 입력 근거를 보존하는 명세서 문단·발명 유형별 claim과 서면 support 개선 | FR-101~FR-105, FR-301~FR-306, NFR-001~NFR-003, DEC-015, DEC-016 | provider·claim·anti-fabrication·DOCX regression |
+| M7 Quality | TASK-013 generation-version-pinning — Planned | 기존 validated run의 provider/template/schema version 고정과 재구성 불변성 | NFR-002, NFR-007, NFR-012, DEC-007, DEC-016 | migration·persistence·generation integration |
 
 ## 4. 의존성과 실행 순서
 
@@ -182,6 +185,9 @@ TASK-001
           → TASK-008
             → TASK-009
               → TASK-010
+                → TASK-011
+                  → TASK-012
+                    → TASK-013
 ```
 
 - Domain contract가 persistence, chemistry, UI와 provider보다 먼저다.
@@ -272,6 +278,31 @@ TASK-001
 - Rollback: audit에서 생긴 bounded fix만 한 commit
 - Stop: Critical/High가 active task 밖 core architecture change를 요구
 
+### TASK-011 — 입력 명료성 및 Red-team UX 강화
+
+- Status: Done
+- In scope: 영구 label·도움말·필수성, 조건부 SMILES, 입력 한도, 사건 전환·Ketcher·성능 draft 유실 방지, 전체 검토, 접근성·320px 반응형
+- Tests: CT-FORM-004~007, QA-UX-001, API response correlation, 전체 회귀와 실제 브라우저 QA
+- Result: frontend 50 passed, 전체 repository gate 통과, 독립 재검토 Critical 0, High 0
+- Rollback: TASK-011 단일 local commit
+- Stop: schema/API/DB 또는 새 production dependency가 필요한 경우
+
+### TASK-012 — 근거 기반 명세서·청구항 품질
+
+- Status: Ready
+- In scope: 입력 사실을 단순 재출력하지 않는 7개 절 구성, 발명 유형별 보수적 청구항, 명세서 support, 수행 사실과 계획 분리, anti-fabrication 정밀도
+- Tests: mock provider, claim support, anti-fabrication, API·DOCX 회귀
+- Rollback: TASK-012 단일 local commit
+- Stop: 사용자 입력 밖 기술·특허 사실 또는 핵심 청구항 정책을 결정해야 하는 경우
+
+### TASK-013 — Generation version pinning
+
+- Status: Planned
+- In scope: validated run에 provider/template/schema version을 불변 저장하고 과거 run 재구성에 당시 version만 사용
+- Tests: 비파괴 migration, persistence, generation reconstruction과 DOCX 회귀
+- Rollback: 코드와 forward migration commit을 되돌리되 사용자 DB 삭제·reset은 하지 않음
+- Stop: destructive migration 또는 승인되지 않은 provider/architecture 변경 필요
+
 ## 6. 파일·데이터·API·환경 영향
 
 | 영역 | 계획 |
@@ -350,3 +381,4 @@ TASK-010과 G8 audit의 추가 조건:
 | 날짜 | 변경 | 작성자 |
 |---|---|---|
 | 2026-07-12 | 167개 PRD ID와 10개 TASK를 연결한 최초 구현 계획 | Codex |
+| 2026-07-14 | 승인된 M7 quality cycle의 TASK-011~013과 TASK-011 완료 증거 추가 | Codex |

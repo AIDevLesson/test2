@@ -161,7 +161,13 @@ describe("local case API", () => {
       .mockResolvedValueOnce({ ok: true, json: async () => artifact });
     vi.stubGlobal("fetch", fetchMock);
 
-    expect(await generateDraft(summary.case_id, 1)).toEqual(generation);
+    expect(
+      await generateDraft(
+        summary.case_id,
+        1,
+        detail.latest_snapshot.snapshot_id,
+      ),
+    ).toEqual(generation);
     expect(await createDocx(runId)).toEqual(artifact);
     expect(
       JSON.parse((fetchMock.mock.calls[0]![1] as RequestInit).body as string),
@@ -169,5 +175,74 @@ describe("local case API", () => {
       expected_version: 1,
     });
     expect((fetchMock.mock.calls[1]![1] as RequestInit).body).toBe("{}");
+  });
+
+  it("rejects responses that do not belong to the requested case, snapshot, or run", async () => {
+    const otherCaseId = "55555555-5555-4555-8555-555555555555";
+    const otherSnapshotId = "66666666-6666-4666-8666-666666666666";
+    const requestedRunId = "77777777-7777-4777-8777-777777777777";
+    const otherRunId = "88888888-8888-4888-8888-888888888888";
+    const artifactId = "99999999-9999-4999-8999-999999999999";
+    const wrongDetail = {
+      ...detail,
+      case: { ...summary, case_id: otherCaseId },
+    };
+    const wrongUpdate = {
+      ...detail,
+      case: { ...summary, case_id: otherCaseId, version: 2 },
+      latest_snapshot: { ...detail.latest_snapshot, case_version: 2 },
+    };
+    const wrongGeneration = {
+      run_id: requestedRunId,
+      case_id: summary.case_id,
+      snapshot_id: otherSnapshotId,
+      case_version: 1,
+      provider: "mock",
+      status: "validated",
+      created_at: "2026-07-13T00:00:00Z",
+      updated_at: "2026-07-13T00:00:01Z",
+      draft: {
+        blocks: [
+          { section: "invention_title", content: "OLED 발명" },
+          { section: "technical_field", content: "OLED 기술" },
+          { section: "background", content: "[입력 필요]" },
+          { section: "problem", content: "과제" },
+          { section: "solution", content: "해결수단" },
+          { section: "effects", content: "[입력 필요]" },
+          { section: "examples", content: "[입력 필요]" },
+          { section: "claims", content: "해결수단" },
+        ],
+        claims: [{ number: 1, parent_number: null, text: "해결수단" }],
+        review_required: true,
+        prior_art_status: "not_searched",
+      },
+    };
+    const wrongArtifact = {
+      artifact_id: artifactId,
+      run_id: otherRunId,
+      status: "completed",
+      sha256: "b".repeat(64),
+      download_path: `/api/v1/artifacts/${artifactId}/docx`,
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce({ ok: true, json: async () => wrongDetail })
+        .mockResolvedValueOnce({ ok: true, json: async () => wrongUpdate })
+        .mockResolvedValueOnce({ ok: true, json: async () => wrongGeneration })
+        .mockResolvedValueOnce({ ok: true, json: async () => wrongArtifact }),
+    );
+
+    await expect(getCase(summary.case_id)).rejects.toThrow("invalid_response");
+    await expect(
+      saveCase(inputs, { caseId: summary.case_id, version: 1 }),
+    ).rejects.toThrow("invalid_response");
+    await expect(
+      generateDraft(summary.case_id, 1, detail.latest_snapshot.snapshot_id),
+    ).rejects.toThrow("invalid_response");
+    await expect(createDocx(requestedRunId)).rejects.toThrow(
+      "invalid_response",
+    );
   });
 });

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "./App";
@@ -47,7 +47,8 @@ describe("PatentPilot app shell", () => {
 
     render(<App />);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    const runtime = screen.getByRole("region", { name: "로컬 안전 상태" });
+    expect(await within(runtime).findByRole("alert")).toHaveTextContent(
       "안전 상태 확인 실패",
     );
     expect(screen.queryByText("안전 설정 확인")).not.toBeInTheDocument();
@@ -64,6 +65,9 @@ describe("PatentPilot app shell", () => {
 
     render(<App />);
 
-    await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());
+    const runtime = screen.getByRole("region", { name: "로컬 안전 상태" });
+    expect(await within(runtime).findByRole("alert")).toHaveTextContent(
+      "안전 상태 확인 실패",
+    );
   });
 });

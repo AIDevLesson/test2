@@ -42,6 +42,7 @@
 | DEC-022 | Accepted | 검색 provider SDK, 인증, 업로드, Redis, PostgreSQL, 텔레메트리 및 그 밖의 production dependency는 승인되지 않았다. | `AGENTS.md` §6 | 추가가 필요하면 영향·대안·비용·데이터 위험·롤백을 포함해 승인을 요청한다. |
 | DEC-023 | Accepted | 로컬 Ketcher용 production dependency로 `ketcher-standalone`을 추가 승인한다. 외부 Remote Indigo service는 사용하지 않는다. | DEC-008, DEC-012, DEC-013, APG-001 | 사용자 2026-07-12 승인. 기존 승인 목록에 추가되는 후속 결정이다. |
 | DEC-024 | Accepted | case는 부분 저장을 허용한다. draft generation에는 `invention_type`, `technical_field`, `invention_idea`, `problem`, `solution`, 최소 1개 `inventive_feature`가 필요하다. 신규 화합물·치환기 발명은 유효 SMILES가 필수이고, 다른 유형도 입력한 SMILES가 invalid이면 차단한다. claim은 immutable input support가 없으면 차단하며, DOCX는 필수 block·support·적용 구조와 Critical/High 0건일 때만 export한다. 선택 정보 누락은 `[입력 필요]`로 표시할 수 있다. | U-002, U-003, APG-002 | 사용자 2026-07-12 승인. |
+| DEC-025 | Accepted | 단계별 입력 폼은 각 입력의 목적, 초안 생성 필수성, 작성 방법, 안전한 예시와 금지 입력을 명료한 한국어로 표시한다. 생성 전 검토에서는 backend blocker와 비차단 초안 품질 위험을 분리해 field별 수정 위치를 제시하고, adversarial UX 검토로 데이터 유실·조건부 필수성·기밀성·수치 오인을 점검한다. | FR-001~FR-008, FR-101, FR-102, FR-105, NFR-005~NFR-007, DEC-024 | 사용자 2026-07-14의 red-team 개선 및 입력란 명료화 요청. 기존 schema, 보안과 anti-fabrication 정책은 유지한다. |
 
 ## 3. MVP 범위
 

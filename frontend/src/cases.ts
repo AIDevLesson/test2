@@ -402,8 +402,15 @@ function parseArtifact(value: unknown): DocxArtifact {
 }
 
 async function json(response: Response): Promise<unknown> {
-  if (!response.ok)
-    throw new Error(response.status === 409 ? "conflict" : "request_failed");
+  if (!response.ok) {
+    const code =
+      response.status === 409
+        ? "conflict"
+        : response.status === 400 || response.status === 422
+          ? "invalid_input"
+          : "request_failed";
+    throw new Error(code);
+  }
   return response.json() as Promise<unknown>;
 }
 
@@ -428,9 +435,11 @@ export async function listCases(signal?: AbortSignal): Promise<CaseSummary[]> {
 }
 
 export async function getCase(caseId: string): Promise<CaseDetail> {
-  return parseDetail(
+  const detail = parseDetail(
     await json(await fetch(`/api/v1/cases/${caseId}`, requestOptions)),
   );
+  if (detail.case.case_id !== caseId) throw new Error("invalid_response");
+  return detail;
 }
 
 export async function saveCase(
@@ -443,7 +452,7 @@ export async function saveCase(
   const body = current
     ? { expected_version: current.version, inputs }
     : { inputs };
-  return parseDetail(
+  const detail = parseDetail(
     await json(
       await fetch(endpoint, {
         ...requestOptions,
@@ -452,13 +461,22 @@ export async function saveCase(
       }),
     ),
   );
+  if (
+    current &&
+    (detail.case.case_id !== current.caseId ||
+      detail.case.version !== current.version + 1)
+  ) {
+    throw new Error("invalid_response");
+  }
+  return detail;
 }
 
 export async function generateDraft(
   caseId: string,
   expectedVersion: number,
+  expectedSnapshotId: string,
 ): Promise<GenerationResult> {
-  return parseGeneration(
+  const result = parseGeneration(
     await json(
       await fetch(`/api/v1/cases/${caseId}/generations`, {
         ...requestOptions,
@@ -467,10 +485,18 @@ export async function generateDraft(
       }),
     ),
   );
+  if (
+    result.case_id !== caseId ||
+    result.case_version !== expectedVersion ||
+    result.snapshot_id !== expectedSnapshotId
+  ) {
+    throw new Error("invalid_response");
+  }
+  return result;
 }
 
 export async function createDocx(runId: string): Promise<DocxArtifact> {
-  return parseArtifact(
+  const artifact = parseArtifact(
     await json(
       await fetch(`/api/v1/generations/${runId}/artifacts/docx`, {
         ...requestOptions,
@@ -479,4 +505,6 @@ export async function createDocx(runId: string): Promise<DocxArtifact> {
       }),
     ),
   );
+  if (artifact.run_id !== runId) throw new Error("invalid_response");
+  return artifact;
 }

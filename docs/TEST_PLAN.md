@@ -124,7 +124,12 @@
 | CT-FORM-001 | 한국어 label, help, validation message와 단계 진행 | DEC-002, DEC-005, NFR-005, NFR-006 |
 | CT-FORM-002 | 템플릿·업로드 없이 사건 시작 가능 | FR-008, AC-001 |
 | CT-FORM-003 | Ketcher와 SMILES fallback 값이 서버 schema에 일관되게 전달 | FR-001, DEC-020 |
+| CT-FORM-004 | 모든 입력의 visible label, 생성 필수·유형별 필수·선택 구분, 목적·작성법·예시가 `aria-describedby`로 연결되고 예시는 값으로 주입되지 않음 | DEC-005, DEC-024, DEC-025, NFR-005, NFR-006 |
+| CT-FORM-005 | 발명 특징의 공백·줄바꿈 보존, dirty 사건 전환 확인, 저장 중 편집 잠금으로 입력 유실 방지 | DEC-025, NFR-006, NFR-007 |
+| CT-FORM-006 | 실제 수행 합성정보·예상 효과·확인 성능을 구분하고 숫자 inline 검증, 한국어 지표·시료·조건 검토를 제공 | FR-504, FR-505, FR-507, DEC-015, DEC-019, DEC-025 |
+| CT-FORM-007 | 전체 입력 요약, 필수 완성도, field별 backend blocker와 비차단 red-team 품질 위험이 수정 단계로 연결 | FR-105, FR-703, DEC-016, DEC-024, DEC-025 |
 | CT-REVIEW-001 | 각 block provenance, blocker, needs_review와 경고 표시 | DEC-014, DEC-016 |
+| QA-UX-001 | active step focus·`aria-current`·focus-visible·keyboard와 320px/desktop responsive layout | NFR-005, NFR-006, DEC-025 |
 | ST-UI-001 | 로그인, 업로드, US 선택, 자동 제출 UI 부재 | DEC-001, DEC-006, DEC-010, FR-705 |
 | ST-UI-002 | 사건 본문이 브라우저 영구 storage·URL·console에 없음 | SEC-012 |
 

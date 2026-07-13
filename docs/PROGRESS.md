@@ -1,13 +1,23 @@
 # PatentPilot Project Progress
 
-- Orchestration phase: G9 — COMPLETE
-- Current milestone: Local MVP Complete
+- Orchestration phase: G3 — IMPLEMENT (post-MVP change cycle)
+- Current milestone: M7 Post-MVP Quality Hardening
 - Active task: None
-- Task status: None
-- Current branch: `main`
-- Last local implementation commit: `e94445b feat: complete local patent drafting flow`
+- Task status: TASK-011 Done, TASK-012 Ready
+- Current branch: `main` after TASK-011 local fast-forward
+- Last local implementation commit: 이 문서를 포함하는 `fix: clarify invention input workflow` local task commit
+- Post-MVP baseline commit: `ceaa949 docs: record local MVP completion`
 - Goal baseline commit: `046c94c28824e8c8bc15dbdf16378664261eb8bc`
-- Last updated: 2026-07-13
+- Last updated: 2026-07-14
+
+## Current post-MVP change cycle
+
+- 사용자 요청: 초안 품질을 red-team 관점에서 개선하고 단계별 입력란을 명료하게 구성
+- P0 현상 확인: 조건부 SMILES 필수 안내 불일치, 발명 특징 입력 중 공백 손실, 미저장 사건 전환·저장 응답 경합 데이터 유실, 불완전한 최종 검토, raw enum·성능 표시, 접근성 공백 확인
+- P1 blocker: 없음. 실제 비밀정보·외부 provider·새 production dependency 없이 합성 데이터로 개선 가능
+- P2 실행 기준: 사용자 2026-07-14 명시 요청을 bounded post-MVP 개선 승인으로 기록한 `DEC-025`
+- 실행 순서: TASK-011 입력 UX → TASK-012 근거 기반 draft/claim → TASK-013 generation version pinning → 전체 red-team 재감사
+- remote operation: 이번 change cycle에서 push, PR, tag, release, deploy를 승인받지 않았으며 수행하지 않음
 
 ## Completed requirements
 
@@ -41,6 +51,7 @@
 - TASK-008 docx-export — 완료, `d439e40`
 - TASK-009 security-hardening — 완료, `c2f551d`
 - TASK-010 mvp-e2e-audit — 완료, `e94445b`
+- TASK-011 input-clarity-red-team — 완료, `fix: clarify invention input workflow`
 
 ## Pending tasks
 
@@ -64,6 +75,9 @@
 - [x] TASK-008 docx-export — Done, `d439e40`
 - [x] TASK-009 security-hardening — Done, `c2f551d`
 - [x] TASK-010 mvp-e2e-audit — Done, `e94445b`
+- [x] TASK-011 input-clarity-red-team — Done, `fix: clarify invention input workflow`
+- [ ] TASK-012 grounded-draft-quality — Ready
+- [ ] TASK-013 generation-version-pinning — Planned
 
 ## Approval gates
 
@@ -85,6 +99,17 @@
 - 없음
 
 ## Last verification
+
+- 2026-07-14 — TASK-011 final verification and independent re-review
+  - 모든 입력란의 영구 label, 생성 필수성, 목적·작성법·예시·주의와 screen-reader 연결을 중앙 metadata로 일치시킴
+  - 조건부 SMILES, frontend/backend 입력 한도, 숫자 정밀도, 전체 입력 검토와 field별 blocker/품질 위험을 명료화
+  - Ketcher dirty/pending/inert·revision, stale·동기 예외 해제, 미추가 성능값, dirty 사건 전환, 저장 잠금과 API case/version/snapshot/run 상관관계로 조용한 데이터 유실 차단
+  - 실제 브라우저 desktop 1280×720과 mobile 320×568에서 긴 SMILES·성능·한국어 조건의 문서 수평 overflow 0, focus-visible·대비·전환 확인 focus 검증
+  - full `scripts/check.ps1`: backend 499 passed/1 Windows 권한 skip/2 timing deselected at 88.07%; timing 2 passed separately
+  - frontend 50 passed; statements 86.11%, branches 87.90%, functions 86.54%, lines 87.25%; production build pass
+  - Ruff, strict mypy, pip check, Prettier, ESLint, TypeScript, npm production audit와 actual HTTP smoke: pass
+  - production dependency 변경, 실제 비밀·사건 fixture·generated artifact, remote operation: 0
+  - latest full gate 이후 두 독립 감사자의 final review: Critical 0, High 0
 
 - 2026-07-13 — TASK-010 and G8 final audit
   - saved immutable snapshot now drives local RDKit readiness, grounded mock draft, conservative claims, validated DOCX metadata and UUID-only download
@@ -311,25 +336,24 @@
 - Recover or expire a stale pending run after a process crash without deleting user data
 - Persist mock template/schema version on run metadata before future generation upgrades
 - Reduce the Ketcher production bundle through approved code splitting
-- Repeat live desktop/mobile browser visual QA when the browser URL policy permits localhost
 
 ## Remote operation baseline
 
-- 이 Goal 시작 전에 저장소 연동 작업으로 `046c94c`가 `origin/main`에 존재했다.
-- 이 Goal의 G0 시작 이후 remote push, PR, tag, release 또는 deploy를 수행하지 않았다.
+- M7 시작 시 local `main`과 `origin/main`은 모두 `ceaa949`였다.
+- TASK-011 결과는 local commit과 local `main` fast-forward까지만 수행하며 `origin/main`은 `ceaa949`에 유지한다.
+- 이 M7 cycle에서 remote push, PR, tag, release 또는 deploy를 수행하지 않았다.
 - 이후에도 별도 승인 없이 remote operation을 수행하지 않는다.
 
 ## Next automatic action
 
-없음. G9 완료 후 post-MVP 개선, remote push, PR, release 또는 deployment는 새 사용자 승인 전 시작하지 않는다.
+TASK-012 grounded-draft-quality를 새 task branch에서 시작한다. 승인 게이트가 발생하지 않으면 TASK-013과 전체 red-team 재감사까지 순차 진행한다. remote push, PR, release와 deployment는 자동 범위가 아니다.
 
-## G9 completion
+## Historical G9 MVP completion — 2026-07-13
 
 - MVP requirements: Included 87개와 Partial 45개의 승인된 적용 범위 구현·검증 완료
 - Final quality command: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\check.ps1`
 - Local development: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\dev.ps1`
 - Local production: README의 `PATENTPILOT_ENV=production` PowerShell 절차 사용
-- Checks not executed: browser control policy가 localhost URL을 차단하여 live in-app desktop/mobile visual automation 미실행; Python vulnerability scanner 미설치
+- 당시 checks not executed: browser control policy가 localhost URL을 차단하여 live in-app desktop/mobile visual automation 미실행; Python vulnerability scanner 미설치. Live browser QA는 이후 TASK-011에서 수행했다.
 - Remaining risks: 로컬 평문 SQLite/DOCX, 동일 Windows 계정·동기화 도구, crash 후 stale pending, future template-version history, Ketcher bundle size
-- Remote state: `origin/main`은 Goal 시작 baseline `046c94c` 그대로이며 push, PR, tag, release, deployment 없음
-- Completion document checkpoint: pending immediately after this file state
+- Remote state note: 이 과거 완료 기록 이후 M7 시작 시 live 확인한 `origin/main`은 `ceaa949`였으며, 현재 기준은 위 `Remote operation baseline` 절을 따른다.
