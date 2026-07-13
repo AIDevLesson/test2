@@ -15,19 +15,23 @@ from patentpilot.api.v1.schemas import (
 )
 from patentpilot.application.errors import (
     ApplicationError,
+    ArtifactNotFoundError,
     CaseNotFoundError,
     CaseVersionConflictError,
     GenerationAlreadyPendingError,
+    GenerationExecutionError,
     GenerationNotReadyError,
     GenerationRunNotFoundError,
 )
 
 _APPLICATION_STATUS = {
     CaseNotFoundError: 404,
+    ArtifactNotFoundError: 404,
     GenerationRunNotFoundError: 404,
     CaseVersionConflictError: 409,
     GenerationAlreadyPendingError: 409,
     GenerationNotReadyError: 409,
+    GenerationExecutionError: 409,
 }
 
 _HTTP_MESSAGES = {

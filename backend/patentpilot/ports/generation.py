@@ -5,7 +5,8 @@ from __future__ import annotations
 from typing import Protocol
 from uuid import UUID
 
-from patentpilot.domain import DraftBundle, InputSnapshot
+from patentpilot.domain import DraftBundle, InputSnapshot, ValidStructureAssessment
+from patentpilot.domain.rules import StructureAssessmentResolver
 
 
 class DraftGenerationError(RuntimeError):
@@ -25,3 +26,14 @@ class UnsafeDraftError(DraftGenerationError):
 
 class DraftProvider(Protocol):
     def generate(self, snapshot: InputSnapshot, *, run_id: UUID) -> DraftBundle: ...
+
+
+class ClaimService(Protocol):
+    def populate(
+        self,
+        snapshot: InputSnapshot,
+        bundle: DraftBundle,
+        *,
+        structure_assessment: ValidStructureAssessment | None = None,
+        structure_assessment_resolver: StructureAssessmentResolver | None = None,
+    ) -> DraftBundle: ...

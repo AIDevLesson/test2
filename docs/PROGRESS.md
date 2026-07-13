@@ -1,11 +1,11 @@
 # PatentPilot Project Progress
 
-- Orchestration phase: G2 — TASK
-- Current milestone: M5 Security
-- Active task: TASK-009 security-hardening
+- Orchestration phase: G8 — MVP AUDIT
+- Current milestone: M6 MVP Audit
+- Active task: TASK-010 mvp-e2e-audit
 - Task status: Done; local checkpoint pending
-- Current branch: `codex/task-009-security-hardening`
-- Last local commit: `d439e40 feat: add validated docx export`
+- Current branch: `codex/task-010-mvp-e2e-audit`
+- Last local commit: `c2f551d fix: harden local security boundaries`
 - Goal baseline commit: `046c94c28824e8c8bc15dbdf16378664261eb8bc`
 - Last updated: 2026-07-13
 
@@ -39,6 +39,7 @@
 - TASK-006 grounded-mock-draft — 완료, `efa480e`
 - TASK-007 claim-support — 완료, `c055b90`
 - TASK-008 docx-export — 완료, `d439e40`
+- TASK-009 security-hardening — 완료, `c2f551d`
 
 ## Pending tasks
 
@@ -60,8 +61,8 @@
 - [x] TASK-006 grounded-mock-draft — Done, `efa480e`
 - [x] TASK-007 claim-support — Done, `c055b90`
 - [x] TASK-008 docx-export — Done, `d439e40`
-- [x] TASK-009 security-hardening — Done; local checkpoint pending
-- [ ] TASK-010 mvp-e2e-audit
+- [x] TASK-009 security-hardening — Done, `c2f551d`
+- [x] TASK-010 mvp-e2e-audit — Done; local checkpoint pending
 
 ## Approval gates
 
@@ -83,6 +84,20 @@
 - 없음
 
 ## Last verification
+
+- 2026-07-13 — TASK-010 and G8 final audit
+  - saved immutable snapshot now drives local RDKit readiness, grounded mock draft, conservative claims, validated DOCX metadata and UUID-only download
+  - synthetic SQLite E2E covers valid CCO structure embedding, no-number first draft, exact 12.3 % user update, resume and invalid-structure/no-artifact blocker
+  - unsaved UI changes invalidate prior generation/download until the current form is saved
+  - production FastAPI serves the built SPA and API from one loopback origin with traversal rejection and security headers
+  - final `scripts/check.ps1`: backend 499 passed/1 Windows privilege skip/2 timing deselected at 88.07%; timing tests 2 passed separately
+  - frontend 31 passed; statements 85.28%, branches 83.27%, functions 88.88%, lines 87.60%; production build pass
+  - Ruff, strict mypy, pip check, Prettier, ESLint, TypeScript, npm production audit and actual HTTP smoke: pass
+  - PRD classification 167/167 and active requirement matrix 132/132; missing/extra 0
+  - required docs, Markdown links, forbidden docs, tracked sensitive artifacts, credential patterns and remote baseline audits: pass
+  - in-app browser visual automation not executed because the local URL was blocked by browser policy; DOM/unit, CSS responsive and production HTTP evidence passed
+  - Python vulnerability scanner unavailable; no package was added solely for this audit
+  - final review: Critical 0, High 0
 
 - 2026-07-13 — TASK-009 final verification and review
   - loopback-only guard now covers getaddrinfo, forward/reverse DNS, getnameinfo, TCP connect/connect_ex and UDP sendto
@@ -292,6 +307,10 @@
 - Optional subprocess isolation if a future policy requires a hard-preemptive RDKit timeout
 - TASK-005/TASK-006 application wiring must use `RdkitChemistryService.assess` for readiness and duplicate reassessment resolvers
 - Stabilize the pre-existing TASK-002 2-second performance assertion against host load without weakening its complexity guarantee
+- Recover or expire a stale pending run after a process crash without deleting user data
+- Persist mock template/schema version on run metadata before future generation upgrades
+- Reduce the Ketcher production bundle through approved code splitting
+- Repeat live desktop/mobile browser visual QA when the browser URL policy permits localhost
 
 ## Remote operation baseline
 
@@ -301,6 +320,6 @@
 
 ## Next automatic action
 
-1. TASK-009 변경만 stage하고 `fix: harden local security boundaries` 로컬 checkpoint를 만든다.
+1. TASK-010 변경만 stage하고 `feat: complete local patent drafting flow` 로컬 checkpoint를 만든다.
 2. local `main`만 fast-forward하고 remote에는 push하지 않는다.
-3. TASK-010 MVP E2E와 최종 traceability audit를 수행한다.
+3. `docs/PROGRESS.md`를 G9 Complete로 마감하고 최종 로컬 보고를 작성한다.

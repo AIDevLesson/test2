@@ -238,4 +238,126 @@ describe("invention wizard", () => {
       ),
     ).toBeInTheDocument();
   });
+
+  it("shows a grounded draft and exposes only the safe DOCX download path", async () => {
+    const user = userEvent.setup();
+    const caseId = "11111111-1111-4111-8111-111111111111";
+    const snapshotId = "22222222-2222-4222-8222-222222222222";
+    const runId = "33333333-3333-4333-8333-333333333333";
+    const artifactId = "44444444-4444-4444-8444-444444444444";
+    const summary = {
+      case_id: caseId,
+      version: 1,
+      status: "ready",
+      invention_title: "합성 OLED 발명",
+      jurisdiction: "KR",
+      document_language: "ko",
+      strategy: "registrability_first",
+      created_at: "2026-07-13T00:00:00Z",
+      updated_at: "2026-07-13T00:00:00Z",
+    };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          items: [summary],
+          offset: 0,
+          limit: 20,
+          total: 1,
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          case: summary,
+          latest_snapshot: {
+            snapshot_id: snapshotId,
+            case_version: 1,
+            inputs: {
+              invention_title: "합성 OLED 발명",
+              invention_type: "composition",
+              technical_field: "OLED 기술",
+              invention_idea: "합성 아이디어",
+              problem: "합성 과제",
+              solution: "합성 해결수단",
+              inventive_features: ["합성 특징"],
+              structure: null,
+              background: null,
+              synthesis_route: null,
+              expected_effects: null,
+              performance_data: [],
+            },
+            created_at: "2026-07-13T00:00:00Z",
+          },
+          readiness: { can_generate: true, findings: [] },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          run_id: runId,
+          case_id: caseId,
+          snapshot_id: snapshotId,
+          case_version: 1,
+          provider: "mock",
+          status: "validated",
+          created_at: "2026-07-13T00:00:00Z",
+          updated_at: "2026-07-13T00:00:01Z",
+          draft: {
+            blocks: [
+              { section: "invention_title", content: "합성 OLED 발명" },
+              { section: "technical_field", content: "OLED 기술" },
+              { section: "background", content: "[입력 필요]" },
+              { section: "problem", content: "합성 과제" },
+              { section: "solution", content: "합성 해결수단" },
+              { section: "effects", content: "[입력 필요]" },
+              { section: "examples", content: "[입력 필요]" },
+              { section: "claims", content: "합성 해결수단" },
+            ],
+            claims: [{ number: 1, parent_number: null, text: "합성 해결수단" }],
+            review_required: true,
+            prior_art_status: "not_searched",
+          },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          artifact_id: artifactId,
+          run_id: runId,
+          status: "completed",
+          sha256: "a".repeat(64),
+          download_path: `/api/v1/artifacts/${artifactId}/docx`,
+        }),
+      });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<InventionWizard />);
+    await screen.findByRole("option", { name: "합성 OLED 발명" });
+    await user.selectOptions(screen.getByLabelText("저장된 사건 재개"), caseId);
+    for (let index = 0; index < 4; index += 1)
+      await user.click(screen.getByRole("button", { name: "다음" }));
+    await user.click(
+      screen.getByRole("button", { name: "근거 기반 초안 생성" }),
+    );
+    expect(await screen.findByText("법률 검토 전 초안")).toBeInTheDocument();
+    expect(screen.getAllByText("합성 해결수단")).toHaveLength(2);
+    await user.click(screen.getByRole("button", { name: "검증된 DOCX 생성" }));
+    const link = await screen.findByRole("link", { name: "DOCX 다운로드" });
+    expect(link).toHaveAttribute(
+      "href",
+      `/api/v1/artifacts/${artifactId}/docx`,
+    );
+    await user.click(screen.getByRole("button", { name: "이전" }));
+    await user.type(screen.getByLabelText("기대 효과"), "저장 전 변경");
+    await user.click(screen.getByRole("button", { name: "다음" }));
+    expect(
+      screen.queryByRole("link", { name: "DOCX 다운로드" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "입력이 변경되었습니다. 현재 내용을 저장한 뒤 초안을 생성해 주세요.",
+      ),
+    ).toBeInTheDocument();
+  });
 });

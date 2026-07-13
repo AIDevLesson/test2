@@ -32,6 +32,7 @@ from patentpilot.domain.enums import (
 )
 from patentpilot.domain.findings import ValidationFinding
 from patentpilot.domain.inputs import InputSnapshot
+from patentpilot.domain.rules import can_transition_run
 from patentpilot.ports.persistence import (
     ArtifactKind,
     ArtifactMetadataRecord,
@@ -141,6 +142,30 @@ def _run_record(row: GenerationRunRow) -> GenerationRunRecord:
     )
 
 
+def _artifact_record(row: DocumentArtifactRow) -> ArtifactMetadataRecord:
+    try:
+        kind = ArtifactKind(row.kind)
+        status = ArtifactStatus(row.status)
+    except ValueError:
+        raise PersistenceIntegrityError() from None
+    record = ArtifactMetadataRecord(
+        artifact_id=_uuid(row.id),
+        run_id=_uuid(row.run_id),
+        case_id=_uuid(row.case_id),
+        snapshot_id=_uuid(row.snapshot_id),
+        case_version=row.case_version,
+        kind=kind,
+        status=status,
+        relative_path=row.relative_path,
+        sha256=row.sha256,
+        error_code=row.error_code,
+        created_at=datetime_from_storage(row.created_at_utc),
+        updated_at=datetime_from_storage(row.updated_at_utc),
+    )
+    SqlAlchemyGenerationRunRepository._validate_artifact(record)
+    return record
+
+
 def _latest_snapshot_query(case_id: UUID, version: int) -> Select[tuple[InputSnapshotRow]]:
     return select(InputSnapshotRow).where(
         InputSnapshotRow.case_id == str(case_id),
@@ -217,6 +242,10 @@ class SqlAlchemyCaseRepository:
         if snapshot_row is None:
             raise PersistenceIntegrityError()
         return _stored_case(case_row, snapshot_row)
+
+    def get_snapshot(self, snapshot_id: UUID) -> InputSnapshot | None:
+        row = self._session.get(InputSnapshotRow, str(snapshot_id))
+        return None if row is None else _snapshot(row)
 
     def update(
         self,
@@ -362,6 +391,38 @@ class SqlAlchemyGenerationRunRepository:
         row = self._session.get(GenerationRunRow, str(run_id))
         return None if row is None else _run_record(row)
 
+    def update_status(
+        self,
+        run_id: UUID,
+        *,
+        expected_status: RunStatus,
+        target_status: RunStatus,
+        now: datetime,
+    ) -> GenerationRunRecord:
+        if not can_transition_run(expected_status, target_status):
+            raise PersistenceIntegrityError()
+        timestamp = datetime_to_storage(now)
+        result = self._session.execute(
+            update(GenerationRunRow)
+            .where(
+                GenerationRunRow.id == str(run_id),
+                GenerationRunRow.status == expected_status.value,
+            )
+            .values(status=target_status.value, updated_at_utc=timestamp)
+            .execution_options(synchronize_session=False)
+        )
+        if not isinstance(result, CursorResult):
+            raise PersistenceIntegrityError()
+        if result.rowcount != 1:
+            if self._session.get(GenerationRunRow, str(run_id)) is None:
+                raise RecordNotFoundError()
+            raise PersistenceIntegrityError()
+        row = self._session.get(GenerationRunRow, str(run_id))
+        if row is None:
+            raise PersistenceIntegrityError()
+        self._session.refresh(row)
+        return _run_record(row)
+
     def add_findings(
         self,
         run_id: UUID,
@@ -440,6 +501,19 @@ class SqlAlchemyGenerationRunRepository:
         except IntegrityError:
             raise PersistenceIntegrityError() from None
         return record
+
+    def get_artifact(self, artifact_id: UUID) -> ArtifactMetadataRecord | None:
+        row = self._session.get(DocumentArtifactRow, str(artifact_id))
+        return None if row is None else _artifact_record(row)
+
+    def get_artifact_for_run(self, run_id: UUID) -> ArtifactMetadataRecord | None:
+        row = self._session.scalar(
+            select(DocumentArtifactRow)
+            .where(DocumentArtifactRow.run_id == str(run_id))
+            .order_by(DocumentArtifactRow.created_at_utc.desc(), DocumentArtifactRow.id.asc())
+            .limit(1)
+        )
+        return None if row is None else _artifact_record(row)
 
     @staticmethod
     def _validate_artifact(record: ArtifactMetadataRecord) -> None:

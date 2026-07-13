@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import cast
 
 from fastapi.testclient import TestClient
+from patentpilot.adapters.documents import LocalArtifactStore
 from patentpilot.adapters.persistence import initialize_persistence
 from patentpilot.core.config import RuntimeSettings
 from patentpilot.main import create_app
@@ -17,9 +18,11 @@ def test_case_and_pending_run_api_use_the_real_sqlite_adapter(tmp_path: Path) ->
         "sqlite:///./local-data/patentpilot.db",
         project_root=tmp_path,
     )
+    (tmp_path / "artifacts").mkdir()
     app = create_app(
         RuntimeSettings(env="test"),
         uow_factory=cast(UnitOfWorkFactory, factory),
+        artifact_store=LocalArtifactStore(tmp_path / "artifacts"),
     )
     try:
         with TestClient(app, base_url="http://127.0.0.1") as client:
@@ -62,11 +65,22 @@ def test_case_and_pending_run_api_use_the_real_sqlite_adapter(tmp_path: Path) ->
                 headers=STATE_HEADERS,
             )
             assert requested.status_code == 202
-            assert requested.json()["status"] == "pending"
+            assert requested.json()["status"] == "validated"
+            assert requested.json()["draft"]["claims"]
 
             retrieved = client.get(f"/api/v1/generations/{requested.json()['run_id']}")
             assert retrieved.status_code == 200
             assert retrieved.json() == requested.json()
+
+            artifact = client.post(
+                f"/api/v1/generations/{requested.json()['run_id']}/artifacts/docx",
+                json={},
+                headers=STATE_HEADERS,
+            )
+            assert artifact.status_code == 201
+            downloaded = client.get(artifact.json()["download_path"])
+            assert downloaded.status_code == 200
+            assert downloaded.content.startswith(b"PK")
     finally:
         factory.dispose()
 

@@ -1,17 +1,20 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
+from pathlib import Path
 from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
+from patentpilot.adapters.documents import LocalArtifactStore
 from patentpilot.core.config import RuntimeSettings
 from patentpilot.domain import CaseStatus, InputSnapshot, RunStatus, ValidationFinding
 from patentpilot.main import create_app
 from patentpilot.ports.persistence import (
     ArtifactMetadataRecord,
+    ArtifactStatus,
     CaseRecord,
     CaseRepository,
     GenerationRunRecord,
@@ -32,6 +35,7 @@ class MemoryStore:
     cases: dict[UUID, StoredCase] = field(default_factory=dict)
     runs: dict[UUID, GenerationRunRecord] = field(default_factory=dict)
     snapshot_history: dict[UUID, list[InputSnapshot]] = field(default_factory=dict)
+    artifacts: dict[UUID, ArtifactMetadataRecord] = field(default_factory=dict)
 
 
 class MemoryCaseRepository:
@@ -88,6 +92,17 @@ class MemoryCaseRepository:
     def get(self, case_id: UUID) -> StoredCase | None:
         return self._store.cases.get(case_id)
 
+    def get_snapshot(self, snapshot_id: UUID) -> InputSnapshot | None:
+        return next(
+            (
+                snapshot
+                for history in self._store.snapshot_history.values()
+                for snapshot in history
+                if snapshot.snapshot_id == snapshot_id
+            ),
+            None,
+        )
+
     def update(
         self,
         snapshot: InputSnapshot,
@@ -140,6 +155,23 @@ class MemoryGenerationRunRepository:
     def get(self, run_id: UUID) -> GenerationRunRecord | None:
         return self._store.runs.get(run_id)
 
+    def update_status(
+        self,
+        run_id: UUID,
+        *,
+        expected_status: RunStatus,
+        target_status: RunStatus,
+        now: datetime,
+    ) -> GenerationRunRecord:
+        current = self._store.runs.get(run_id)
+        if current is None:
+            raise RecordNotFoundError()
+        if current.status is not expected_status:
+            raise PersistenceIntegrityError()
+        updated = replace(current, status=target_status, updated_at=now)
+        self._store.runs[run_id] = updated
+        return updated
+
     def add_findings(
         self,
         run_id: UUID,
@@ -151,8 +183,23 @@ class MemoryGenerationRunRepository:
         raise NotImplementedError
 
     def add_artifact(self, record: ArtifactMetadataRecord) -> ArtifactMetadataRecord:
-        del record
-        raise NotImplementedError
+        if record.artifact_id in self._store.artifacts:
+            raise PersistenceIntegrityError()
+        self._store.artifacts[record.artifact_id] = record
+        return record
+
+    def get_artifact(self, artifact_id: UUID) -> ArtifactMetadataRecord | None:
+        return self._store.artifacts.get(artifact_id)
+
+    def get_artifact_for_run(self, run_id: UUID) -> ArtifactMetadataRecord | None:
+        return next(
+            (
+                record
+                for record in self._store.artifacts.values()
+                if record.run_id == run_id and record.status is ArtifactStatus.COMPLETED
+            ),
+            None,
+        )
 
 
 class MemoryUnitOfWork:
@@ -195,8 +242,14 @@ def uow_factory() -> MemoryUnitOfWorkFactory:
 
 
 @pytest.fixture
-def client(uow_factory: MemoryUnitOfWorkFactory) -> Iterator[TestClient]:
-    app = create_app(RuntimeSettings(env="test"), uow_factory=uow_factory)
+def client(uow_factory: MemoryUnitOfWorkFactory, tmp_path: Path) -> Iterator[TestClient]:
+    artifact_root = tmp_path / "artifacts"
+    artifact_root.mkdir()
+    app = create_app(
+        RuntimeSettings(env="test"),
+        uow_factory=uow_factory,
+        artifact_store=LocalArtifactStore(artifact_root),
+    )
     with TestClient(app, base_url="http://127.0.0.1") as active_client:
         yield active_client
 

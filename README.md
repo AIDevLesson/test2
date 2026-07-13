@@ -7,7 +7,7 @@ OLED 소재 연구원이 입력한 발명정보와 사용자 제공 구조를 �
 ## 현재 상태
 
 - Orchestration phase: G2 — TASK
-- 구현 상태: TASK-001 로컬 스캐폴드와 mock-only runtime 검증 완료
+- 구현 상태: 로컬 MVP core flow 구현 완료, 최종 G9 audit 진행 중
 - 대상 환경: Windows 로컬 개발 환경
 - 외부 AI: 사용하지 않음, mock provider only
 - 외부 전송: 금지
@@ -28,6 +28,21 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\dev.ps1
 - `http://127.0.0.1:8000/api/v1/runtime`
 
 개발 서버는 `Ctrl+C`로 종료합니다. frontend와 backend는 loopback에만 바인딩되며, backend는 `mock`, 외부 AI 비활성, 애플리케이션 수준 외부 연결 차단 설정이 아니면 시작하지 않습니다.
+
+### 로컬 production 실행
+
+검증된 production build를 FastAPI와 같은 origin에서 실행하려면 다음 명령을 사용합니다.
+
+```powershell
+Set-Location .\frontend
+npm.cmd run build
+Set-Location ..
+$env:PATENTPILOT_ENV='production'
+$env:PATENTPILOT_PORT='8000'
+.\.venv\Scripts\python.exe -m uvicorn patentpilot.main:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+브라우저에서 `http://127.0.0.1:8000/`을 열고 종료할 때 `Ctrl+C`를 누릅니다. LAN·cloud 배포는 승인되지 않았습니다.
 
 ## 로컬 검증
 

@@ -117,6 +117,8 @@ class CaseRepository(Protocol):
 
     def get(self, case_id: UUID) -> StoredCase | None: ...
 
+    def get_snapshot(self, snapshot_id: UUID) -> InputSnapshot | None: ...
+
     def update(
         self,
         snapshot: InputSnapshot,
@@ -137,6 +139,15 @@ class GenerationRunRepository(Protocol):
 
     def get(self, run_id: UUID) -> GenerationRunRecord | None: ...
 
+    def update_status(
+        self,
+        run_id: UUID,
+        *,
+        expected_status: RunStatus,
+        target_status: RunStatus,
+        now: datetime,
+    ) -> GenerationRunRecord: ...
+
     def add_findings(
         self,
         run_id: UUID,
@@ -146,6 +157,10 @@ class GenerationRunRepository(Protocol):
     ) -> None: ...
 
     def add_artifact(self, record: ArtifactMetadataRecord) -> ArtifactMetadataRecord: ...
+
+    def get_artifact(self, artifact_id: UUID) -> ArtifactMetadataRecord | None: ...
+
+    def get_artifact_for_run(self, run_id: UUID) -> ArtifactMetadataRecord | None: ...
 
 
 class PersistenceUnitOfWork(Protocol):

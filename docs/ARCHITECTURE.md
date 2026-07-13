@@ -224,11 +224,10 @@ DOCX에서는 법률 검토 전 초안 경고를 이 순서보다 먼저 표시�
 | GET | `/api/v1/cases` | 로컬 사건 metadata 목록 |
 | GET | `/api/v1/cases/{case_id}` | 단계형 폼 재개용 사건 조회 |
 | PATCH | `/api/v1/cases/{case_id}` | 사건 입력 갱신과 version 증가 |
-| POST | `/api/v1/cases/{case_id}/generations` | snapshot과 mock generation 실행 |
-| GET | `/api/v1/generations/{run_id}` | draft, provenance와 findings 조회 |
-| POST | `/api/v1/generations/{run_id}/validate` | 결정론적 재검증 |
+| POST | `/api/v1/cases/{case_id}/generations` | snapshot과 mock generation·claim 검증을 동기식 로컬 실행 |
+| GET | `/api/v1/generations/{run_id}` | immutable snapshot에서 결정론적으로 재구성한 draft와 run 상태 조회 |
 | POST | `/api/v1/generations/{run_id}/artifacts/docx` | 검증된 run의 DOCX 생성 |
-| GET | `/api/v1/artifacts/{artifact_id}` | 로컬 artifact 다운로드 |
+| GET | `/api/v1/artifacts/{artifact_id}/docx` | hash가 일치하는 UUID 로컬 artifact 다운로드 |
 
 제외 endpoint:
 
@@ -298,6 +297,7 @@ artifact filename은 서버 생성 UUID를 사용한다. 임시·최종 경로�
 - drop, truncate, reset, 데이터 재작성은 승인 게이트다.
 - SQLite application-level encryption은 MVP에서 보장하지 않는다.
 - 생성 DOCX와 구조 PNG는 DB blob이 아닌 통제된 로컬 경로에 저장하고 hash·metadata만 DB에 기록한다.
+- draft JSON은 별도 중복 저장하지 않고 immutable input snapshot과 고정된 mock/template/run ID에서 결정론적으로 재구성한다.
 
 ## 13. Error와 재시도
 

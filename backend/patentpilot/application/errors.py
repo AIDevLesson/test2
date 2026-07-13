@@ -25,6 +25,11 @@ class GenerationRunNotFoundError(ApplicationError):
     safe_message = "요청한 생성 작업을 찾을 수 없습니다."
 
 
+class ArtifactNotFoundError(ApplicationError):
+    code = "ARTIFACT_NOT_FOUND"
+    safe_message = "요청한 문서 산출물을 찾을 수 없습니다."
+
+
 class CaseVersionConflictError(ApplicationError):
     code = "CASE_VERSION_CONFLICT"
     safe_message = "사건이 다른 요청에 의해 변경되었습니다. 최신 내용을 다시 확인해 주세요."
@@ -42,6 +47,16 @@ class GenerationNotReadyError(ApplicationError):
     def __init__(self, findings: tuple[ValidationFinding, ...]) -> None:
         super().__init__()
         self.findings = findings
+
+
+class GenerationExecutionError(ApplicationError):
+    code = "GENERATION_FAILED"
+    safe_message = "입력 근거를 벗어나지 않는 초안을 만들 수 없어 생성을 중단했습니다."
+
+
+class ArtifactExportError(ApplicationError):
+    code = "ARTIFACT_EXPORT_FAILED"
+    safe_message = "검증된 DOCX 산출물을 만들 수 없어 내보내기를 중단했습니다."
 
 
 class PersistenceFailureError(ApplicationError):

@@ -37,20 +37,26 @@ $npm = Resolve-NpmCmd
 Invoke-Checked $Python @('-m', 'ruff', 'format', '--check', 'backend') $Root
 Invoke-Checked $Python @('-m', 'ruff', 'check', 'backend') $Root
 Invoke-Checked $Python @('-m', 'mypy', 'backend\patentpilot', 'backend\tests') $Root
-Invoke-Checked $Python @('-m', 'pytest', 'backend\tests', '--cov=patentpilot', '--cov-report=term-missing', '--cov-fail-under=80') $Root
+Invoke-Checked $Python @('-m', 'pytest', 'backend\tests', '-k', 'not bundle_wide_reference_scan_budget_fails_closed_before_expensive_validation and not repeated_clause_coverage_reuses_block_local_assertion_index', '--cov=patentpilot', '--cov-report=term-missing', '--cov-fail-under=80') $Root
+Invoke-Checked $Python @('-m', 'pytest', 'backend\tests\domain\test_anti_fabrication.py::test_bundle_wide_reference_scan_budget_fails_closed_before_expensive_validation', 'backend\tests\domain\test_anti_fabrication.py::test_repeated_clause_coverage_reuses_block_local_assertion_index', '-q') $Root
 Invoke-Checked $Python @('-m', 'pip', 'check') $Root
 Invoke-Checked $npm @('run', 'format:check') $Frontend
 Invoke-Checked $npm @('run', 'lint') $Frontend
 Invoke-Checked $npm @('run', 'typecheck') $Frontend
 Invoke-Checked $npm @('run', 'test:coverage') $Frontend
 Invoke-Checked $npm @('run', 'build') $Frontend
+Invoke-Checked $npm @('audit', '--omit=dev', '--audit-level=high') $Frontend
 
 $server = $null
+$previousEnv = $env:PATENTPILOT_ENV
+$previousPort = $env:PATENTPILOT_PORT
 try {
     $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
     $listener.Start()
     $smokePort = ([System.Net.IPEndPoint] $listener.LocalEndpoint).Port
     $listener.Stop()
+    $env:PATENTPILOT_ENV = 'production'
+    $env:PATENTPILOT_PORT = [string] $smokePort
     $server = Start-Process -FilePath $Python -ArgumentList @('-m', 'uvicorn', 'patentpilot.main:create_app', '--factory', '--host', '127.0.0.1', '--port', $smokePort) -WorkingDirectory $Root -WindowStyle Hidden -PassThru
     $health = $null
     for ($attempt = 0; $attempt -lt 40; $attempt++) {
@@ -68,12 +74,18 @@ try {
     if ($runtime.status -ne 'ready' -or $runtime.jurisdiction -ne 'KR' -or $runtime.ai_provider -ne 'mock' -or $runtime.external_ai_enabled -ne $false -or $runtime.outbound_network_enabled -ne $false -or $runtime.application_outbound_guard_enabled -ne $true -or $runtime.prior_art_status -ne 'not_searched') {
         throw 'Backend runtime safety smoke failed.'
     }
+    $spa = Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:$smokePort/" -TimeoutSec 5
+    if ($spa.StatusCode -ne 200 -or $spa.Content -notmatch '<div id="root"></div>' -or $spa.Headers['Content-Security-Policy'] -notmatch "default-src 'self'") {
+        throw 'Production same-origin SPA smoke failed.'
+    }
 }
 finally {
     if ($server -and -not $server.HasExited) {
         Stop-Process -Id $server.Id
         $null = $server.WaitForExit(5000)
     }
+    $env:PATENTPILOT_ENV = $previousEnv
+    $env:PATENTPILOT_PORT = $previousPort
 }
 
 Write-Host 'PatentPilot checks passed.'

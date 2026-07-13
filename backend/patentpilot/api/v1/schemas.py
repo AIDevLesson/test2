@@ -8,7 +8,9 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from patentpilot.domain import (
     CaseStatus,
     Disposition,
+    DraftSection,
     FindingSeverity,
+    RunStatus,
     UserInventionInput,
 )
 
@@ -59,6 +61,10 @@ class GenerationCreateRequest(ApiModel):
     expected_version: StrictPositiveInt
 
 
+class ArtifactCreateRequest(ApiModel):
+    pass
+
+
 class ValidationFindingResponse(ApiModel):
     rule_id: str = Field(min_length=3, max_length=200)
     severity: FindingSeverity
@@ -105,15 +111,42 @@ class CaseListResponse(ApiModel):
     total: StrictNonNegativeInt
 
 
+class DraftBlockResponse(ApiModel):
+    section: DraftSection
+    content: str = Field(min_length=1, max_length=10_000)
+
+
+class ClaimResponse(ApiModel):
+    number: Annotated[int, Field(strict=True, ge=1, le=30)]
+    parent_number: Annotated[int, Field(strict=True, ge=1, le=29)] | None = None
+    text: str = Field(min_length=1, max_length=10_000)
+
+
+class DraftResponse(ApiModel):
+    blocks: tuple[DraftBlockResponse, ...] = Field(min_length=8, max_length=8)
+    claims: tuple[ClaimResponse, ...] = Field(min_length=1, max_length=30)
+    review_required: Literal[True] = True
+    prior_art_status: Literal["not_searched"] = "not_searched"
+
+
 class GenerationRunResponse(ApiModel):
     run_id: UUID
     case_id: UUID
     snapshot_id: UUID
     case_version: StrictPositiveInt
     provider: Literal["mock"] = "mock"
-    status: Literal["pending"] = "pending"
+    status: RunStatus
     created_at: AwareDatetime
     updated_at: AwareDatetime
+    draft: DraftResponse | None = None
+
+
+class ArtifactResponse(ApiModel):
+    artifact_id: UUID
+    run_id: UUID
+    status: Literal["completed"] = "completed"
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    download_path: str = Field(pattern=r"^/api/v1/artifacts/[0-9a-f-]{36}/docx$")
 
 
 class ApiErrorDetail(ApiModel):

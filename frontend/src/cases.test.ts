@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getCase, listCases, saveCase, type InventionInput } from "./cases";
+import {
+  createDocx,
+  generateDraft,
+  getCase,
+  listCases,
+  saveCase,
+  type InventionInput,
+} from "./cases";
 
 const inputs: InventionInput = {
   invention_title: "OLED 발명",
@@ -111,5 +118,56 @@ describe("local case API", () => {
     await expect(
       saveCase(inputs, { caseId: summary.case_id, version: 1 }),
     ).rejects.toThrow("conflict");
+  });
+
+  it("validates grounded generation and UUID-only artifact responses", async () => {
+    const runId = "33333333-3333-4333-8333-333333333333";
+    const artifactId = "44444444-4444-4444-8444-444444444444";
+    const generation = {
+      run_id: runId,
+      case_id: summary.case_id,
+      snapshot_id: detail.latest_snapshot.snapshot_id,
+      case_version: 1,
+      provider: "mock",
+      status: "validated",
+      created_at: "2026-07-13T00:00:00Z",
+      updated_at: "2026-07-13T00:00:01Z",
+      draft: {
+        blocks: [
+          { section: "invention_title", content: "OLED 발명" },
+          { section: "technical_field", content: "OLED 기술" },
+          { section: "background", content: "[입력 필요]" },
+          { section: "problem", content: "과제" },
+          { section: "solution", content: "해결수단" },
+          { section: "effects", content: "[입력 필요]" },
+          { section: "examples", content: "[입력 필요]" },
+          { section: "claims", content: "해결수단" },
+        ],
+        claims: [{ number: 1, parent_number: null, text: "해결수단" }],
+        review_required: true,
+        prior_art_status: "not_searched",
+      },
+    };
+    const artifact = {
+      artifact_id: artifactId,
+      run_id: runId,
+      status: "completed",
+      sha256: "a".repeat(64),
+      download_path: `/api/v1/artifacts/${artifactId}/docx`,
+    };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => generation })
+      .mockResolvedValueOnce({ ok: true, json: async () => artifact });
+    vi.stubGlobal("fetch", fetchMock);
+
+    expect(await generateDraft(summary.case_id, 1)).toEqual(generation);
+    expect(await createDocx(runId)).toEqual(artifact);
+    expect(
+      JSON.parse((fetchMock.mock.calls[0]![1] as RequestInit).body as string),
+    ).toEqual({
+      expected_version: 1,
+    });
+    expect((fetchMock.mock.calls[1]![1] as RequestInit).body).toBe("{}");
   });
 });

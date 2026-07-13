@@ -5,27 +5,57 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 from uuid import UUID, uuid4
 
 from patentpilot.application.errors import (
+    ArtifactExportError,
+    ArtifactNotFoundError,
     CaseNotFoundError,
     CaseVersionConflictError,
     GenerationAlreadyPendingError,
+    GenerationExecutionError,
     GenerationNotReadyError,
     GenerationRunNotFoundError,
     PersistenceFailureError,
 )
-from patentpilot.application.models import CaseDetailView, CaseListPage, PendingGenerationView
+from patentpilot.application.models import (
+    ArtifactView,
+    CaseDetailView,
+    CaseListPage,
+    DownloadedArtifactView,
+    GenerationView,
+)
 from patentpilot.domain import (
+    DraftBundle,
+    GenerationReadiness,
     InputSnapshot,
     ProviderKind,
+    RenderedPng,
     RunStatus,
     StructureInput,
     UserInventionInput,
     UserPerformanceDatum,
+    ValidStructureAssessment,
     validate_generation_readiness,
 )
+from patentpilot.ports.chemistry import ChemistryService
+from patentpilot.ports.documents import (
+    ArtifactStorageError,
+    ArtifactStore,
+    DocumentArtifact,
+    DocumentExporter,
+    DocumentExportError,
+)
+from patentpilot.ports.generation import (
+    ClaimService,
+    DraftGenerationError,
+    DraftProvider,
+)
 from patentpilot.ports.persistence import (
+    ArtifactKind,
+    ArtifactMetadataRecord,
+    ArtifactStatus,
     GenerationRunRecord,
     PendingRunConflictError,
     PersistenceError,
@@ -74,8 +104,17 @@ def _public_inputs(stored: StoredCase) -> UserInventionInput:
     )
 
 
-def _detail(stored: StoredCase) -> CaseDetailView:
-    readiness = validate_generation_readiness(stored.latest_snapshot)
+def _readiness(snapshot: InputSnapshot, chemistry: ChemistryService) -> GenerationReadiness:
+    assessment = chemistry.assess(snapshot)
+    return validate_generation_readiness(
+        snapshot,
+        assessment,
+        structure_assessment_resolver=chemistry.assess,
+    )
+
+
+def _detail(stored: StoredCase, chemistry: ChemistryService) -> CaseDetailView:
+    readiness = _readiness(stored.latest_snapshot, chemistry)
     if (
         stored.latest_snapshot.case_id != stored.case.case_id
         or stored.latest_snapshot.case_version != stored.case.version
@@ -111,11 +150,13 @@ class CaseApplicationService:
     def __init__(
         self,
         uow_factory: UnitOfWorkFactory,
+        chemistry: ChemistryService,
         *,
         clock: Clock = _utc_now,
         uuid_factory: UuidFactory = uuid4,
     ) -> None:
         self._uow_factory = uow_factory
+        self._chemistry = chemistry
         self._clock = clock
         self._uuid_factory = uuid_factory
 
@@ -128,7 +169,7 @@ class CaseApplicationService:
             now=now,
             uuid_factory=self._uuid_factory,
         )
-        readiness = validate_generation_readiness(snapshot)
+        readiness = _readiness(snapshot, self._chemistry)
         try:
             with self._uow_factory() as uow:
                 stored = uow.cases.create(
@@ -139,7 +180,7 @@ class CaseApplicationService:
                 uow.commit()
         except PersistenceError:
             raise PersistenceFailureError() from None
-        return _detail(stored)
+        return _detail(stored, self._chemistry)
 
     def list(self, *, offset: int, limit: int) -> CaseListPage:
         try:
@@ -163,7 +204,7 @@ class CaseApplicationService:
             raise PersistenceFailureError() from None
         if stored is None:
             raise CaseNotFoundError()
-        return _detail(stored)
+        return _detail(stored, self._chemistry)
 
     def update(
         self,
@@ -180,7 +221,7 @@ class CaseApplicationService:
             now=now,
             uuid_factory=self._uuid_factory,
         )
-        readiness = validate_generation_readiness(snapshot)
+        readiness = _readiness(snapshot, self._chemistry)
         try:
             with self._uow_factory() as uow:
                 stored = uow.cases.update(
@@ -196,27 +237,80 @@ class CaseApplicationService:
             raise CaseVersionConflictError() from None
         except PersistenceError:
             raise PersistenceFailureError() from None
-        return _detail(stored)
+        return _detail(stored, self._chemistry)
 
 
 class GenerationApplicationService:
     def __init__(
         self,
         uow_factory: UnitOfWorkFactory,
+        chemistry: ChemistryService,
+        provider: DraftProvider,
+        claims: ClaimService,
+        exporter: DocumentExporter,
+        artifacts: ArtifactStore,
         *,
         clock: Clock = _utc_now,
         uuid_factory: UuidFactory = uuid4,
     ) -> None:
         self._uow_factory = uow_factory
+        self._chemistry = chemistry
+        self._provider = provider
+        self._claims = claims
+        self._exporter = exporter
+        self._artifacts = artifacts
         self._clock = clock
         self._uuid_factory = uuid_factory
 
-    def request_pending(
+    def _draft(self, snapshot: InputSnapshot, run_id: UUID) -> DraftBundle:
+        assessment = self._chemistry.assess(snapshot)
+        readiness = validate_generation_readiness(
+            snapshot,
+            assessment,
+            structure_assessment_resolver=self._chemistry.assess,
+        )
+        if not readiness.can_generate:
+            raise GenerationNotReadyError(readiness.findings)
+        try:
+            bundle = self._provider.generate(snapshot, run_id=run_id)
+            return self._claims.populate(
+                snapshot,
+                bundle,
+                structure_assessment=(
+                    assessment if isinstance(assessment, ValidStructureAssessment) else None
+                ),
+                structure_assessment_resolver=self._chemistry.assess,
+            )
+        except DraftGenerationError:
+            raise GenerationExecutionError() from None
+
+    def _transition(
+        self,
+        run_id: UUID,
+        expected_status: RunStatus,
+        target_status: RunStatus,
+    ) -> GenerationRunRecord:
+        try:
+            with self._uow_factory() as uow:
+                run = uow.runs.update_status(
+                    run_id,
+                    expected_status=expected_status,
+                    target_status=target_status,
+                    now=self._clock(),
+                )
+                uow.commit()
+        except RecordNotFoundError:
+            raise GenerationRunNotFoundError() from None
+        except PersistenceError:
+            raise PersistenceFailureError() from None
+        return run
+
+    def request_and_generate(
         self,
         *,
         case_id: UUID,
         expected_version: int,
-    ) -> PendingGenerationView:
+    ) -> GenerationView:
         now = self._clock()
         try:
             with self._uow_factory() as uow:
@@ -230,7 +324,7 @@ class GenerationApplicationService:
                     or stored.latest_snapshot.case_version != stored.case.version
                 ):
                     raise PersistenceFailureError()
-                readiness = validate_generation_readiness(stored.latest_snapshot)
+                readiness = _readiness(stored.latest_snapshot, self._chemistry)
                 if not readiness.can_generate:
                     raise GenerationNotReadyError(readiness.findings)
                 requested = GenerationRunRecord(
@@ -258,19 +352,131 @@ class GenerationApplicationService:
             raise GenerationAlreadyPendingError() from None
         except PersistenceError:
             raise PersistenceFailureError() from None
-        return PendingGenerationView(run=run)
+        try:
+            draft = self._draft(stored.latest_snapshot, run.run_id)
+        except (GenerationNotReadyError, GenerationExecutionError):
+            self._transition(run.run_id, RunStatus.PENDING, RunStatus.VALIDATION_FAILED)
+            raise
+        self._transition(run.run_id, RunStatus.PENDING, RunStatus.GENERATED)
+        validated = self._transition(run.run_id, RunStatus.GENERATED, RunStatus.VALIDATED)
+        return GenerationView(run=validated, draft=draft)
 
-    def get(self, run_id: UUID) -> PendingGenerationView:
+    def _load_run_snapshot(self, run_id: UUID) -> tuple[GenerationRunRecord, InputSnapshot]:
         try:
             with self._uow_factory() as uow:
                 run = uow.runs.get(run_id)
+                snapshot = None if run is None else uow.cases.get_snapshot(run.snapshot_id)
         except PersistenceError:
             raise PersistenceFailureError() from None
-        if run is None:
+        if run is None or snapshot is None:
             raise GenerationRunNotFoundError()
-        if run.status is not RunStatus.PENDING:
+        if (
+            snapshot.case_id != run.case_id
+            or snapshot.snapshot_id != run.snapshot_id
+            or snapshot.case_version != run.case_version
+        ):
             raise PersistenceFailureError()
-        return PendingGenerationView(run=run)
+        return run, snapshot
+
+    def get(self, run_id: UUID) -> GenerationView:
+        run, snapshot = self._load_run_snapshot(run_id)
+        draft = (
+            self._draft(snapshot, run_id)
+            if run.status in {RunStatus.VALIDATED, RunStatus.EXPORTED}
+            else None
+        )
+        return GenerationView(run=run, draft=draft)
+
+    def export_docx(self, run_id: UUID) -> ArtifactView:
+        run, snapshot = self._load_run_snapshot(run_id)
+        try:
+            with self._uow_factory() as uow:
+                existing = uow.runs.get_artifact_for_run(run_id)
+        except PersistenceError:
+            raise PersistenceFailureError() from None
+        if existing is not None:
+            if run.status is RunStatus.EXPORTED and existing.status is ArtifactStatus.COMPLETED:
+                return ArtifactView(metadata=existing)
+            raise PersistenceFailureError()
+        if run.status is not RunStatus.VALIDATED:
+            raise ArtifactExportError()
+
+        try:
+            draft = self._draft(snapshot, run_id)
+            assessment = self._chemistry.assess(snapshot)
+            depiction = (
+                self._chemistry.depict_png(snapshot, assessment)
+                if isinstance(assessment, ValidStructureAssessment)
+                else None
+            )
+            if depiction is not None and not isinstance(depiction, RenderedPng):
+                raise DocumentExportError()
+            content = self._exporter.export(snapshot, draft, depiction=depiction)
+            artifact = self._artifacts.write_docx(
+                content,
+                artifact_id=self._uuid_factory(),
+            )
+        except (ArtifactStorageError, DocumentExportError, GenerationExecutionError):
+            self._transition(run_id, RunStatus.VALIDATED, RunStatus.EXPORT_FAILED)
+            raise ArtifactExportError() from None
+
+        now = self._clock()
+        metadata = ArtifactMetadataRecord(
+            artifact_id=artifact.artifact_id,
+            run_id=run.run_id,
+            case_id=run.case_id,
+            snapshot_id=run.snapshot_id,
+            case_version=run.case_version,
+            kind=ArtifactKind.DOCX,
+            status=ArtifactStatus.COMPLETED,
+            relative_path=artifact.relative_path,
+            sha256=artifact.sha256,
+            error_code=None,
+            created_at=now,
+            updated_at=now,
+        )
+        try:
+            with self._uow_factory() as uow:
+                uow.runs.add_artifact(metadata)
+                uow.runs.update_status(
+                    run_id,
+                    expected_status=RunStatus.VALIDATED,
+                    target_status=RunStatus.EXPORTED,
+                    now=now,
+                )
+                uow.commit()
+        except PersistenceError:
+            raise PersistenceFailureError() from None
+        return ArtifactView(metadata=metadata)
+
+    def download(self, artifact_id: UUID) -> DownloadedArtifactView:
+        try:
+            with self._uow_factory() as uow:
+                metadata = uow.runs.get_artifact(artifact_id)
+        except PersistenceError:
+            raise PersistenceFailureError() from None
+        if (
+            metadata is None
+            or metadata.status is not ArtifactStatus.COMPLETED
+            or metadata.relative_path != f"{artifact_id}.docx"
+            or metadata.sha256 is None
+        ):
+            raise ArtifactNotFoundError()
+        try:
+            content = self._artifacts.read_docx(
+                artifact_id=artifact_id,
+                expected_sha256=metadata.sha256,
+            )
+        except ArtifactStorageError:
+            raise ArtifactNotFoundError() from None
+        artifact = DocumentArtifact(
+            artifact_id=artifact_id,
+            relative_path=metadata.relative_path,
+            absolute_path=Path(metadata.relative_path),
+            sha256=metadata.sha256,
+            size_bytes=len(content),
+        )
+        return DownloadedArtifactView(artifact=artifact, content=content)
 
 
 @dataclass(frozen=True, slots=True)
@@ -281,14 +487,29 @@ class ApplicationServices:
 
 def build_application_services(
     uow_factory: UnitOfWorkFactory,
+    chemistry: ChemistryService,
+    provider: DraftProvider,
+    claims: ClaimService,
+    exporter: DocumentExporter,
+    artifacts: ArtifactStore,
     *,
     clock: Clock = _utc_now,
     uuid_factory: UuidFactory = uuid4,
 ) -> ApplicationServices:
     return ApplicationServices(
-        cases=CaseApplicationService(uow_factory, clock=clock, uuid_factory=uuid_factory),
+        cases=CaseApplicationService(
+            uow_factory,
+            chemistry,
+            clock=clock,
+            uuid_factory=uuid_factory,
+        ),
         generations=GenerationApplicationService(
             uow_factory,
+            chemistry,
+            provider,
+            claims,
+            exporter,
+            artifacts,
             clock=clock,
             uuid_factory=uuid_factory,
         ),

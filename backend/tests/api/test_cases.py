@@ -68,7 +68,7 @@ def test_partial_case_create_list_detail_and_full_replacement_update(
     assert stale.json()["error"]["code"] == "CASE_VERSION_CONFLICT"
 
 
-def test_ready_case_creates_and_retrieves_only_a_pending_run(
+def test_ready_case_generates_validated_draft_and_downloadable_docx(
     client: TestClient,
     state_headers: dict[str, str],
 ) -> None:
@@ -92,7 +92,22 @@ def test_ready_case_creates_and_retrieves_only_a_pending_run(
     assert body["snapshot_id"] == snapshot_id
     assert body["case_version"] == 1
     assert body["provider"] == "mock"
-    assert body["status"] == "pending"
+    assert body["status"] == "validated"
+    assert len(body["draft"]["blocks"]) == 8
+    assert body["draft"]["claims"] == [
+        {
+            "number": 1,
+            "parent_number": None,
+            "text": "합성 해결수단",
+        },
+        {
+            "number": 2,
+            "parent_number": 1,
+            "text": "합성 발명 특징",
+        },
+    ]
+    assert body["draft"]["review_required"] is True
+    assert body["draft"]["prior_art_status"] == "not_searched"
     assert set(body) == {
         "run_id",
         "case_id",
@@ -102,19 +117,30 @@ def test_ready_case_creates_and_retrieves_only_a_pending_run(
         "status",
         "created_at",
         "updated_at",
+        "draft",
     }
 
     retrieved = client.get(f"/api/v1/generations/{body['run_id']}")
     assert retrieved.status_code == 200
     assert retrieved.json() == body
 
-    duplicate = client.post(
-        f"/api/v1/cases/{case_id}/generations",
-        json={"expected_version": 1},
+    artifact = client.post(
+        f"/api/v1/generations/{body['run_id']}/artifacts/docx",
+        json={},
         headers=state_headers,
     )
-    assert duplicate.status_code == 409
-    assert duplicate.json()["error"]["code"] == "GENERATION_ALREADY_PENDING"
+    assert artifact.status_code == 201
+    assert artifact.json()["status"] == "completed"
+    downloaded = client.get(artifact.json()["download_path"])
+    assert downloaded.status_code == 200
+    assert downloaded.content.startswith(b"PK")
+    assert downloaded.headers["content-disposition"].startswith("attachment; filename=")
+    assert downloaded.headers["x-content-type-options"] == "nosniff"
+
+    exported = client.get(f"/api/v1/generations/{body['run_id']}")
+    assert exported.status_code == 200
+    assert exported.json()["status"] == "exported"
+    assert exported.json()["draft"] == body["draft"]
 
 
 def test_generation_readiness_and_not_found_errors_are_safe(

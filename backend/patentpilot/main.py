@@ -5,15 +5,16 @@ from __future__ import annotations
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import cast
 from urllib.parse import urlsplit
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.requests import Request
-from starlette.responses import Response
+from starlette.responses import FileResponse, Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from patentpilot.api.v1.cases import router as cases_router
@@ -22,6 +23,7 @@ from patentpilot.api.v1.runtime import router as runtime_router
 from patentpilot.application.services import build_application_services
 from patentpilot.core.config import RuntimeSettings, load_settings
 from patentpilot.core.network import install_outbound_guard, outbound_guard_installed
+from patentpilot.ports.documents import ArtifactStore
 from patentpilot.ports.persistence import UnitOfWorkFactory
 
 MAX_REQUEST_BODY_BYTES = 16 * 1024 * 1024
@@ -142,6 +144,8 @@ def create_app(
     settings: RuntimeSettings | None = None,
     *,
     uow_factory: UnitOfWorkFactory | None = None,
+    artifact_store: ArtifactStore | None = None,
+    frontend_dist: Path | None = None,
 ) -> FastAPI:
     active_settings = settings or load_settings()
 
@@ -165,7 +169,27 @@ def create_app(
             )
             owns_factory = True
         if active_factory is not None:
-            app.state.application_services = build_application_services(active_factory)
+            from patentpilot.adapters.chemistry import RdkitChemistryService
+            from patentpilot.adapters.documents import DocxDocumentExporter, LocalArtifactStore
+            from patentpilot.adapters.generation import (
+                ConservativeClaimService,
+                GroundedMockDraftProvider,
+            )
+
+            active_artifact_store = artifact_store
+            if active_artifact_store is None:
+                artifact_root = Path(active_settings.artifact_dir).absolute()
+                artifact_root.mkdir(parents=True, exist_ok=True)
+                active_artifact_store = LocalArtifactStore(artifact_root)
+            chemistry = RdkitChemistryService()
+            app.state.application_services = build_application_services(
+                active_factory,
+                chemistry,
+                GroundedMockDraftProvider(),
+                ConservativeClaimService(),
+                DocxDocumentExporter(),
+                active_artifact_store,
+            )
         try:
             yield
         finally:
@@ -215,6 +239,7 @@ def create_app(
             request.url.path in {"/api/v1/health", "/api/v1/runtime", "/api/v1/cases"}
             or request.url.path.startswith("/api/v1/cases/")
             or request.url.path.startswith("/api/v1/generations/")
+            or request.url.path.startswith("/api/v1/artifacts/")
         )
         if is_known_api_path and (
             set(query_keys) - allowed_query_keys or len(query_keys) != len(set(query_keys))
@@ -267,6 +292,29 @@ def create_app(
     install_error_handlers(app)
     app.include_router(runtime_router)
     app.include_router(cases_router)
+    if active_settings.env == "production":
+        static_root = (frontend_dist or Path("frontend/dist")).resolve(strict=False)
+
+        @app.get("/{asset_path:path}", include_in_schema=False)
+        def serve_local_spa(asset_path: str) -> Response:
+            if (
+                asset_path.startswith("api/")
+                or "\\" in asset_path
+                or any(part in {".", ".."} for part in asset_path.split("/"))
+            ):
+                raise HTTPException(status_code=404)
+            requested = (static_root / asset_path).resolve(strict=False)
+            try:
+                requested.relative_to(static_root)
+            except ValueError:
+                raise HTTPException(status_code=404) from None
+            if not requested.is_file() and requested.suffix:
+                raise HTTPException(status_code=404)
+            target = requested if requested.is_file() else static_root / "index.html"
+            if not target.is_file():
+                raise HTTPException(status_code=404)
+            return FileResponse(target)
+
     return app
 
 

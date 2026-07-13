@@ -392,6 +392,47 @@ main {
   border-radius: 10px;
   background: white;
 }
+.draft-preview {
+  display: grid;
+  gap: 14px;
+  margin-top: 22px;
+  padding: clamp(18px, 4vw, 28px);
+  border: 1px solid #b9cec5;
+  border-radius: 14px;
+  background: white;
+}
+.draft-preview article {
+  padding-top: 12px;
+  border-top: 1px solid #e2ebe7;
+}
+.draft-preview h3,
+.draft-preview h4,
+.draft-preview p {
+  margin: 0;
+}
+.draft-preview p,
+.draft-preview li {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+.download-box {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px !important;
+  padding: 16px;
+  border-radius: 12px;
+  background: #e8f4ee;
+}
+.download-box a {
+  width: fit-content;
+  font-weight: 800;
+  color: #175b45;
+}
+.download-box span {
+  color: #52635c;
+  font-size: 0.86rem;
+}
 
 @media (max-width: 760px) {
   .app-shell {

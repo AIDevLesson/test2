@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from pathlib import Path
 from typing import cast
 
 import pytest
 from fastapi.testclient import TestClient
+from patentpilot.adapters.documents import LocalArtifactStore
 from patentpilot.core.config import RuntimeSettings
 from patentpilot.main import (
     MAX_REQUEST_BODY_BYTES,
@@ -261,7 +263,7 @@ def test_sanitized_500_does_not_expose_exception_or_local_path(
     assert "C:\\private\\patentpilot.db" not in caplog.text
 
 
-def test_route_table_is_exactly_scoped_to_task_003() -> None:
+def test_route_table_is_exactly_scoped_to_local_mvp() -> None:
     app = create_app(RuntimeSettings(env="test"), uow_factory=_ExplodingFactory())
     actual: set[tuple[str, str]] = set()
     for included_router in app.routes:
@@ -282,7 +284,44 @@ def test_route_table_is_exactly_scoped_to_task_003() -> None:
         ("PATCH", "/api/v1/cases/{case_id}"),
         ("POST", "/api/v1/cases/{case_id}/generations"),
         ("GET", "/api/v1/generations/{run_id}"),
+        ("POST", "/api/v1/generations/{run_id}/artifacts/docx"),
+        ("GET", "/api/v1/artifacts/{artifact_id}/docx"),
     }
+
+
+def test_production_serves_spa_and_api_from_same_origin_without_traversal(
+    tmp_path: Path,
+) -> None:
+    dist = tmp_path / "dist"
+    assets = dist / "assets"
+    artifacts = tmp_path / "artifacts"
+    assets.mkdir(parents=True)
+    artifacts.mkdir()
+    (dist / "index.html").write_text("<main>LOCAL SPA</main>", encoding="utf-8")
+    (assets / "app.js").write_text("globalThis.localOnly=true", encoding="utf-8")
+    app = create_app(
+        RuntimeSettings(env="production", port=8000),
+        uow_factory=_ExplodingFactory(),
+        artifact_store=LocalArtifactStore(artifacts),
+        frontend_dist=dist,
+    )
+    with TestClient(app, base_url="http://127.0.0.1:8000") as client:
+        root = client.get("/")
+        fallback = client.get("/cases/local-view")
+        asset = client.get("/assets/app.js")
+        missing_asset = client.get("/assets/missing.js")
+        traversal = client.get("/%2e%2e/private.txt")
+        unknown_api = client.get("/api/v1/unknown")
+
+    assert root.text == "<main>LOCAL SPA</main>"
+    assert fallback.text == root.text
+    assert asset.text == "globalThis.localOnly=true"
+    assert missing_asset.status_code == 404
+    assert traversal.status_code == 404
+    assert unknown_api.status_code == 404
+    assert "LOCAL SPA" not in unknown_api.text
+    assert root.headers["content-security-policy"].startswith("default-src 'self'")
+    assert root.headers["cache-control"] == "no-store"
 
 
 def test_mass_assignment_and_non_strict_versions_are_rejected(

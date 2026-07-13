@@ -66,6 +66,50 @@ export interface CaseDetail {
   readiness: { can_generate: boolean; findings: Finding[] };
 }
 
+export interface DraftBlock {
+  section:
+    | "invention_title"
+    | "technical_field"
+    | "background"
+    | "problem"
+    | "solution"
+    | "effects"
+    | "examples"
+    | "claims";
+  content: string;
+}
+
+export interface DraftClaim {
+  number: number;
+  parent_number: number | null;
+  text: string;
+}
+
+export interface GenerationResult {
+  run_id: string;
+  case_id: string;
+  snapshot_id: string;
+  case_version: number;
+  provider: "mock";
+  status: "validated" | "exported";
+  created_at: string;
+  updated_at: string;
+  draft: {
+    blocks: DraftBlock[];
+    claims: DraftClaim[];
+    review_required: true;
+    prior_art_status: "not_searched";
+  };
+}
+
+export interface DocxArtifact {
+  artifact_id: string;
+  run_id: string;
+  status: "completed";
+  sha256: string;
+  download_path: string;
+}
+
 const requestOptions = {
   cache: "no-store" as const,
   credentials: "same-origin" as const,
@@ -269,6 +313,94 @@ function parseDetail(value: unknown): CaseDetail {
   };
 }
 
+function parseGeneration(value: unknown): GenerationResult {
+  if (
+    !isRecord(value) ||
+    !hasExactKeys(value, [
+      "run_id",
+      "case_id",
+      "snapshot_id",
+      "case_version",
+      "provider",
+      "status",
+      "created_at",
+      "updated_at",
+      "draft",
+    ]) ||
+    !isUuid(value.run_id) ||
+    !isUuid(value.case_id) ||
+    !isUuid(value.snapshot_id) ||
+    !Number.isInteger(value.case_version) ||
+    value.provider !== "mock" ||
+    !["validated", "exported"].includes(String(value.status)) ||
+    typeof value.created_at !== "string" ||
+    typeof value.updated_at !== "string" ||
+    !isRecord(value.draft) ||
+    !hasExactKeys(value.draft, [
+      "blocks",
+      "claims",
+      "review_required",
+      "prior_art_status",
+    ]) ||
+    value.draft.review_required !== true ||
+    value.draft.prior_art_status !== "not_searched" ||
+    !Array.isArray(value.draft.blocks) ||
+    !Array.isArray(value.draft.claims)
+  )
+    throw new Error("invalid_response");
+  for (const block of value.draft.blocks) {
+    if (
+      !isRecord(block) ||
+      !hasExactKeys(block, ["section", "content"]) ||
+      ![
+        "invention_title",
+        "technical_field",
+        "background",
+        "problem",
+        "solution",
+        "effects",
+        "examples",
+        "claims",
+      ].includes(String(block.section)) ||
+      typeof block.content !== "string"
+    )
+      throw new Error("invalid_response");
+  }
+  for (const claim of value.draft.claims) {
+    if (
+      !isRecord(claim) ||
+      !hasExactKeys(claim, ["number", "parent_number", "text"]) ||
+      !Number.isInteger(claim.number) ||
+      (claim.parent_number !== null &&
+        !Number.isInteger(claim.parent_number)) ||
+      typeof claim.text !== "string"
+    )
+      throw new Error("invalid_response");
+  }
+  return value as unknown as GenerationResult;
+}
+
+function parseArtifact(value: unknown): DocxArtifact {
+  if (
+    !isRecord(value) ||
+    !hasExactKeys(value, [
+      "artifact_id",
+      "run_id",
+      "status",
+      "sha256",
+      "download_path",
+    ]) ||
+    !isUuid(value.artifact_id) ||
+    !isUuid(value.run_id) ||
+    value.status !== "completed" ||
+    typeof value.sha256 !== "string" ||
+    !/^[0-9a-f]{64}$/.test(value.sha256) ||
+    value.download_path !== `/api/v1/artifacts/${value.artifact_id}/docx`
+  )
+    throw new Error("invalid_response");
+  return value as unknown as DocxArtifact;
+}
+
 async function json(response: Response): Promise<unknown> {
   if (!response.ok)
     throw new Error(response.status === 409 ? "conflict" : "request_failed");
@@ -317,6 +449,33 @@ export async function saveCase(
         ...requestOptions,
         method: current ? "PATCH" : "POST",
         body: JSON.stringify(body),
+      }),
+    ),
+  );
+}
+
+export async function generateDraft(
+  caseId: string,
+  expectedVersion: number,
+): Promise<GenerationResult> {
+  return parseGeneration(
+    await json(
+      await fetch(`/api/v1/cases/${caseId}/generations`, {
+        ...requestOptions,
+        method: "POST",
+        body: JSON.stringify({ expected_version: expectedVersion }),
+      }),
+    ),
+  );
+}
+
+export async function createDocx(runId: string): Promise<DocxArtifact> {
+  return parseArtifact(
+    await json(
+      await fetch(`/api/v1/generations/${runId}/artifacts/docx`, {
+        ...requestOptions,
+        method: "POST",
+        body: "{}",
       }),
     ),
   );

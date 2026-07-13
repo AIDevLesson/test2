@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
 
 import {
+  createDocx,
+  generateDraft,
   getCase,
   listCases,
   saveCase,
   type CaseDetail,
   type CaseSummary,
+  type DocxArtifact,
+  type GenerationResult,
   type InventionInput,
   type PerformanceMetric,
 } from "./cases";
@@ -73,6 +77,8 @@ export function InventionWizard() {
   const [saved, setSaved] = useState<CaseDetail | null>(null);
   const [recent, setRecent] = useState<CaseSummary[]>([]);
   const [notice, setNotice] = useState("");
+  const [generation, setGeneration] = useState<GenerationResult | null>(null);
+  const [artifact, setArtifact] = useState<DocxArtifact | null>(null);
   const [busy, setBusy] = useState(false);
   const [performanceDraft, setPerformanceDraft] = useState({
     metric: "efficiency" as PerformanceMetric,
@@ -89,6 +95,16 @@ export function InventionWizard() {
       .catch(() => setRecent([]));
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    setGeneration(null);
+    setArtifact(null);
+  }, [inputs]);
+
+  const hasUnsavedChanges =
+    saved === null ||
+    JSON.stringify(normalized(inputs)) !==
+      JSON.stringify(saved.latest_snapshot.inputs);
 
   function text(name: keyof InventionInput, value: string) {
     setInputs((current) => ({
@@ -108,6 +124,8 @@ export function InventionWizard() {
           : undefined,
       );
       setSaved(detail);
+      setGeneration(null);
+      setArtifact(null);
       setInputs(detail.latest_snapshot.inputs);
       setNotice("로컬에 저장했습니다.");
       setRecent((items) => [
@@ -131,6 +149,8 @@ export function InventionWizard() {
     try {
       const detail = await getCase(caseId);
       setSaved(detail);
+      setGeneration(null);
+      setArtifact(null);
       setInputs(detail.latest_snapshot.inputs);
       setStep(0);
       setNotice("저장된 사건을 불러왔습니다.");
@@ -171,6 +191,43 @@ export function InventionWizard() {
       conditions: "",
     });
     setNotice("사용자가 입력한 성능값을 목록에 추가했습니다.");
+  }
+
+  async function generate() {
+    if (!saved?.readiness.can_generate || hasUnsavedChanges) {
+      setNotice("초안 생성 전에 필수 입력과 구조 검증 결과를 확인해 주세요.");
+      return;
+    }
+    setBusy(true);
+    setNotice("");
+    try {
+      const result = await generateDraft(
+        saved.case.case_id,
+        saved.case.version,
+      );
+      setGeneration(result);
+      setArtifact(null);
+      setNotice("입력 근거를 검증한 mock 초안을 만들었습니다.");
+    } catch {
+      setNotice("안전 검증을 통과한 초안을 만들지 못했습니다.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function exportDocx() {
+    if (!generation) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      const result = await createDocx(generation.run_id);
+      setArtifact(result);
+      setNotice("검증된 DOCX를 로컬에 생성했습니다.");
+    } catch {
+      setNotice("검증된 DOCX를 생성하지 못했습니다.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -493,6 +550,12 @@ export function InventionWizard() {
                 </ul>
               </div>
             )}
+            {saved?.readiness.can_generate && hasUnsavedChanges && (
+              <p className="finding-box">
+                입력이 변경되었습니다. 현재 내용을 저장한 뒤 초안을 생성해
+                주세요.
+              </p>
+            )}
             <button
               type="button"
               disabled={busy}
@@ -500,6 +563,61 @@ export function InventionWizard() {
             >
               {busy ? "저장 중…" : "검토 내용 로컬 저장"}
             </button>
+            {saved?.readiness.can_generate && !hasUnsavedChanges && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void generate()}
+              >
+                {busy ? "처리 중…" : "근거 기반 초안 생성"}
+              </button>
+            )}
+            {generation && (
+              <section
+                className="draft-preview"
+                aria-labelledby="draft-preview-title"
+              >
+                <h3 id="draft-preview-title">법률 검토 전 초안</h3>
+                <p className="help">
+                  외부 선행기술 조사는 수행하지 않았으며 사용자 입력만
+                  반영했습니다.
+                </p>
+                {generation.draft.blocks
+                  .filter((block) => block.section !== "claims")
+                  .map((block) => (
+                    <article key={block.section}>
+                      <h4>{sectionLabel(block.section)}</h4>
+                      <p>{block.content}</p>
+                    </article>
+                  ))}
+                <article>
+                  <h4>청구항 초안</h4>
+                  <ol>
+                    {generation.draft.claims.map((claim) => (
+                      <li key={claim.number}>
+                        {claim.parent_number
+                          ? `청구항 ${claim.parent_number}에 있어서, `
+                          : ""}
+                        {claim.text}
+                      </li>
+                    ))}
+                  </ol>
+                </article>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void exportDocx()}
+                >
+                  검증된 DOCX 생성
+                </button>
+              </section>
+            )}
+            {artifact && (
+              <p className="download-box">
+                <a href={artifact.download_path}>DOCX 다운로드</a>
+                <span>다운로드 후에도 전문가 검토가 필요합니다.</span>
+              </p>
+            )}
           </>
         )}
       </div>
@@ -531,6 +649,21 @@ export function InventionWizard() {
       </p>
     </section>
   );
+}
+
+function sectionLabel(
+  section: GenerationResult["draft"]["blocks"][number]["section"],
+): string {
+  return {
+    invention_title: "발명의 명칭",
+    technical_field: "기술분야",
+    background: "배경기술",
+    problem: "해결하려는 과제",
+    solution: "과제의 해결수단",
+    effects: "발명의 효과",
+    examples: "실시예 초안",
+    claims: "청구항 초안",
+  }[section];
 }
 
 function Field({

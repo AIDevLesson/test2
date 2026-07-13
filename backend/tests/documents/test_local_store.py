@@ -25,6 +25,13 @@ def test_uuid_docx_is_atomically_finalized_inside_root(tmp_path: Path) -> None:
     assert artifact.absolute_path.read_bytes() == SYNTHETIC_DOCX
     assert artifact.size_bytes == len(SYNTHETIC_DOCX)
     assert not list(root.glob("*.tmp"))
+    assert (
+        LocalArtifactStore(root).read_docx(
+            artifact_id=ARTIFACT_ID,
+            expected_sha256=artifact.sha256,
+        )
+        == SYNTHETIC_DOCX
+    )
     assert docx_download_headers(artifact) == {
         "Content-Disposition": f'attachment; filename="{ARTIFACT_ID}.docx"',
         "Content-Length": str(len(SYNTHETIC_DOCX)),
@@ -43,6 +50,17 @@ def test_download_headers_reject_non_uuid_filename(tmp_path: Path) -> None:
     )
     with pytest.raises(ArtifactStorageError):
         docx_download_headers(artifact)
+
+
+def test_read_rejects_wrong_digest_or_missing_artifact(tmp_path: Path) -> None:
+    root = tmp_path / "artifacts"
+    root.mkdir()
+    store = LocalArtifactStore(root)
+    artifact = store.write_docx(SYNTHETIC_DOCX, artifact_id=ARTIFACT_ID)
+    with pytest.raises(ArtifactStorageError):
+        store.read_docx(artifact_id=ARTIFACT_ID, expected_sha256="0" * 64)
+    with pytest.raises(ArtifactStorageError):
+        store.read_docx(artifact_id=UUID(int=1), expected_sha256=artifact.sha256)
 
 
 def test_existing_target_is_not_overwritten(tmp_path: Path) -> None:

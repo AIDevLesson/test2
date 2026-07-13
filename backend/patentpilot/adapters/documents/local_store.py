@@ -98,3 +98,31 @@ class LocalArtifactStore:
             if finalized and target.exists() and not _is_link_or_reparse(target):
                 target.unlink()
             raise ArtifactStorageError() from None
+
+    def read_docx(self, *, artifact_id: UUID, expected_sha256: str) -> bytes:
+        if (
+            len(expected_sha256) != 64
+            or any(character not in "0123456789abcdef" for character in expected_sha256)
+            or _is_link_or_reparse(self._root)
+        ):
+            raise ArtifactStorageError()
+        target = self._root / f"{artifact_id}.docx"
+        if (
+            not target.is_file()
+            or _is_link_or_reparse(target)
+            or target.parent.resolve(strict=True) != self._root
+        ):
+            raise ArtifactStorageError()
+        try:
+            content = target.read_bytes()
+        except OSError:
+            raise ArtifactStorageError() from None
+        if (
+            _is_link_or_reparse(target)
+            or target.parent.resolve(strict=True) != self._root
+            or not content
+            or len(content) > MAX_DOCX_BYTES
+            or hashlib.sha256(content).hexdigest() != expected_sha256
+        ):
+            raise ArtifactStorageError()
+        return content
