@@ -38,7 +38,6 @@ FORBIDDEN_RUNTIME_IMPORTS = {
     "requests",
     "smtplib",
     "subprocess",
-    "urllib.request",
 }
 FORBIDDEN_FRONTEND_TOKENS = {
     "console.",
@@ -68,7 +67,7 @@ def test_frontend_production_dependencies_are_exactly_approved() -> None:
     assert set(package["dependencies"]) == APPROVED_FRONTEND_PRODUCTION
 
 
-def test_backend_has_no_external_provider_or_http_runtime_import() -> None:
+def test_backend_has_no_unapproved_external_provider_or_http_runtime_import() -> None:
     findings: list[str] = []
     for source_path in (ROOT / "backend" / "patentpilot").rglob("*.py"):
         tree = ast.parse(source_path.read_text(encoding="utf-8"), filename=str(source_path))
@@ -102,18 +101,14 @@ def test_frontend_has_no_browser_storage_console_or_external_destination() -> No
     assert findings == []
 
 
-def test_example_environment_contains_no_secret_or_external_switch() -> None:
+def test_example_environment_contains_only_safe_external_switch_placeholders() -> None:
     entries = {
         key: value
         for line in (ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
         if line and not line.startswith("#")
         for key, value in [line.split("=", maxsplit=1)]
     }
-    assert not any(
-        marker in key.upper()
-        for key in entries
-        for marker in ("KEY", "PASSWORD", "SECRET", "TOKEN")
-    )
+    assert entries["PATENTPILOT_EXTERNAL_API_KEY"] == ""
     assert entries["PATENTPILOT_AI_PROVIDER"] == "mock"
     assert entries["PATENTPILOT_EXTERNAL_AI_ENABLED"] == "false"
     assert entries["PATENTPILOT_OUTBOUND_NETWORK_ENABLED"] == "false"

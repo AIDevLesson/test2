@@ -9,13 +9,13 @@ OLED 소재 연구원이 입력한 발명정보와 사용자 제공 구조를 �
 - Orchestration phase: G9 — COMPLETE
 - 구현 상태: 대한민국용 한국어 로컬 MVP와 M7 TASK-011~TASK-013 품질 개선 완료
 - 대상 환경: Windows 로컬 개발 환경
-- 외부 AI: 사용하지 않음, mock provider only
-- 외부 전송: 금지
+- 외부 AI: 기본 비활성. 명시적으로 `[공개]` 또는 `[합성]`으로 표시한 입력에 한해 OpenAI 문장 보조 가능
+- 외부 전송: 미공개 발명정보는 차단하며, OpenAI 모드는 별도 설정과 API 키가 필요
 - 배포: 미수행, 별도 승인 필요
 
 ## 로컬 시작
 
-필수 도구는 Python 3.12와 Node.js 24.14.1 이상입니다. PowerShell에서 저장소 루트를 연 뒤 다음 명령을 실행합니다. 실제 `.env`나 API 키는 필요하지 않습니다.
+필수 도구는 Python 3.12와 Node.js 24.14.1 이상입니다. PowerShell에서 저장소 루트를 연 뒤 다음 명령을 실행합니다. 기본 mock 모드에는 API 키가 필요하지 않습니다.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup.ps1
@@ -27,7 +27,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\dev.ps1
 - `http://127.0.0.1:8000/api/v1/health`
 - `http://127.0.0.1:8000/api/v1/runtime`
 
-개발 서버는 `Ctrl+C`로 종료합니다. frontend와 backend는 loopback에만 바인딩되며, backend는 `mock`, 외부 AI 비활성, 애플리케이션 수준 외부 연결 차단 설정이 아니면 시작하지 않습니다.
+개발 서버는 `Ctrl+C`로 종료합니다. frontend와 backend는 loopback에만 바인딩됩니다. OpenAI 모드는 `PATENTPILOT_AI_PROVIDER=openai`, 외부 AI·outbound 플래그, `PATENTPILOT_EXTERNAL_API_KEY`를 모두 설정해야 하며 제목이 `[공개]` 또는 `[합성]`으로 시작하지 않으면 차단됩니다.
 
 ### 입력 작성 원칙
 
@@ -75,7 +75,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\check.ps1
 - Ketcher와 SMILES fallback을 통한 사용자 구조 입력
 - RDKit 기반 사용자 SMILES parsing·normalization·2D rendering
 - 로컬 SQLite 사건 저장과 재개
-- 결정론적 mock provider 기반 초안 생성
+- 결정론적 mock provider 기반 초안 생성 및 선택적 OpenAI 문장 보조
 - 발명의 명칭, 기술분야, 배경기술, 해결과제, 해결수단, 효과, 실시예 초안
 - 명세서 지원 reference가 있는 법률 문장화 전 청구항 근거 골격(출원용 청구항 문장 아님)
 - 사용자 제공 실제 성능값의 재생성 반영
@@ -86,7 +86,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\check.ps1
 
 - 미국 관할과 전체 영문 명세서
 - 파일 업로드와 사내자료 색인
-- 실제 외부 AI와 외부 선행기술 검색
+- 외부 선행기술 검색 및 미공개 발명정보 전송
 - 신규 화합물 자동 생성·열거와 Markush 법률 판정
 - 로그인, 권한, 조직·협업 기능
 - 자동 제출, 원격 저장, cloud/LAN 배포와 telemetry
@@ -96,7 +96,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\check.ps1
 
 - 실제 미공개 발명정보를 외부 AI·검색·저장 서비스로 보내지 않습니다.
 - 모든 사건 데이터는 기본적으로 기밀로 취급합니다.
-- API 키 없이 mock 모드로 필수 흐름과 테스트를 수행합니다.
+- API 키 없이 mock 모드로 필수 흐름과 테스트를 수행합니다. OpenAI 호출은 서버에서만 수행되며 출력은 기존 근거·anti-fabrication 검증을 다시 통과해야 합니다.
 - 입력에 없는 수치·특허·실험 사실과 청구항 범위를 생성하지 않습니다.
 - 청구항 산출은 출원용 법률 문장이 아니라 입력과 명세서 지원관계를 정리한 근거 골격입니다.
 - 누락·불확실 정보는 `missing_input`, `needs_review` 또는 `generation_blocked`로 표시합니다.
@@ -112,7 +112,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\check.ps1
 - Persistence: SQLite, SQLAlchemy, Alembic
 - Chemistry: RDKit, Pillow
 - Document: python-docx, defusedxml
-- AI boundary: `ModelProvider` adapter + deterministic mock provider
+- AI boundary: provider adapter + deterministic mock 또는 명시적 공개·합성 입력용 OpenAI 보조
 
 로컬 production 검증에서는 FastAPI가 빌드된 SPA와 API를 `127.0.0.1`의 단일 origin으로 제공합니다.
 

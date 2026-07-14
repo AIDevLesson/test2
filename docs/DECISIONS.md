@@ -39,6 +39,7 @@
 | DEC-019 | Accepted | 실제 성능값은 사용자가 입력한 경우에만 실시예 초안과 효과에 반영한다. 값이 없거나 비교 조건이 불충분하면 수치 또는 우월성 결론을 생성하지 않는다. | FR-006, FR-007, FR-504~FR-508, SC-004, SC-011 | PRD와 사용자 비조작 지시를 함께 적용한다. |
 | DEC-020 | Accepted | 사용자 제공 SMILES는 RDKit으로 파싱·정규화·2D 렌더링하고 결과를 DOCX에 임베드한다. 파싱 성공은 합성 가능성, 안정성, OLED 성능 또는 법률적 청구범위를 보장하지 않는다. | FR-001, FR-402, FR-406~FR-408, AC-014 | 화학 검증의 현실적 경계를 명시한다. |
 | DEC-021 | Accepted | `openai` 패키지 승인 또는 설치는 외부 API 호출, API 키 사용, 유료 API 사용, 미공개 데이터 전송을 승인한 것으로 해석하지 않는다. | DEC-007, DEC-008, DEC-013 | 실제 provider 활성화는 별도 승인 게이트다. |
+| DEC-029 | Accepted | OpenAI는 서버 측 문장 보조 어댑터로 사용하되 `[공개]` 또는 `[합성]`으로 명시된 입력만 전송한다. 청구항·명세서 결과는 기존 근거·anti-fabrication 검증을 통과해야 하며, 실제 미공개 발명정보는 전송하지 않는다. | 사용자 2026-07-14 결정 | API key는 `.env`에만 두고 기본값은 mock으로 유지한다. |
 | DEC-022 | Accepted | 검색 provider SDK, 인증, 업로드, Redis, PostgreSQL, 텔레메트리 및 그 밖의 production dependency는 승인되지 않았다. | `AGENTS.md` §6 | 추가가 필요하면 영향·대안·비용·데이터 위험·롤백을 포함해 승인을 요청한다. |
 | DEC-023 | Accepted | 로컬 Ketcher용 production dependency로 `ketcher-standalone`을 추가 승인한다. 외부 Remote Indigo service는 사용하지 않는다. | DEC-008, DEC-012, DEC-013, APG-001 | 사용자 2026-07-12 승인. 기존 승인 목록에 추가되는 후속 결정이다. |
 | DEC-024 | Accepted | case는 부분 저장을 허용한다. draft generation에는 `invention_type`, `technical_field`, `invention_idea`, `problem`, `solution`, 최소 1개 `inventive_feature`가 필요하다. 신규 화합물·치환기 발명은 유효 SMILES가 필수이고, 다른 유형도 입력한 SMILES가 invalid이면 차단한다. claim은 immutable input support가 없으면 차단하며, DOCX는 필수 block·support·적용 구조와 Critical/High 0건일 때만 export한다. 선택 정보 누락은 `[입력 필요]`로 표시할 수 있다. | U-002, U-003, APG-002 | 사용자 2026-07-12 승인. |

@@ -10,6 +10,14 @@
 - Goal baseline commit: `046c94c28824e8c8bc15dbdf16378664261eb8bc`
 - Last updated: 2026-07-14
 
+## TASK-014 OpenAI content assistance — 완료
+
+- 사용자 승인 범위에 따라 서버 측 OpenAI Responses API 어댑터를 추가했다.
+- 기본 mock은 유지하며 `[공개]`·`[합성]` 명시 입력만 외부 전송 가능하다.
+- `api.openai.com` 외 outbound는 계속 차단하고, 출력은 기존 근거·anti-fabrication 검증을 통과해야 한다.
+- 청구항은 보수적 로컬 claim service가 생성·검증하며 모델이 임의로 청구범위를 확장하지 않는다.
+- 실제 OpenAI 호출, 실제 API 비용 사용, 미공개 발명정보 전송은 수행하지 않았다.
+
 ## Current post-MVP change cycle
 
 - 사용자 요청: 초안 품질을 red-team 관점에서 개선하고 단계별 입력란을 명료하게 구성

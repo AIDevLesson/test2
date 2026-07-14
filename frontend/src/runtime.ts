@@ -3,9 +3,9 @@ export interface RuntimeState {
   jurisdiction: "KR";
   document_language: "ko";
   ui_language: "ko";
-  ai_provider: "mock";
-  external_ai_enabled: false;
-  outbound_network_enabled: false;
+  ai_provider: "mock" | "openai";
+  external_ai_enabled: boolean;
+  outbound_network_enabled: boolean;
   application_outbound_guard_enabled: true;
   prior_art_status: "not_searched";
 }
@@ -40,9 +40,9 @@ export function isRuntimeState(value: unknown): value is RuntimeState {
     candidate.jurisdiction === "KR" &&
     candidate.document_language === "ko" &&
     candidate.ui_language === "ko" &&
-    candidate.ai_provider === "mock" &&
-    candidate.external_ai_enabled === false &&
-    candidate.outbound_network_enabled === false &&
+    (candidate.ai_provider === "mock" || candidate.ai_provider === "openai") &&
+    typeof candidate.external_ai_enabled === "boolean" &&
+    typeof candidate.outbound_network_enabled === "boolean" &&
     candidate.application_outbound_guard_enabled === true &&
     candidate.prior_art_status === "not_searched"
   );

@@ -39,9 +39,9 @@ class RuntimeResponse(ApiModel):
     jurisdiction: Literal["KR"] = "KR"
     document_language: Literal["ko"] = "ko"
     ui_language: Literal["ko"] = "ko"
-    ai_provider: Literal["mock"] = "mock"
-    external_ai_enabled: Literal[False] = False
-    outbound_network_enabled: Literal[False] = False
+    ai_provider: Literal["mock", "openai"] = "mock"
+    external_ai_enabled: bool = False
+    outbound_network_enabled: bool = False
     application_outbound_guard_enabled: Literal[True] = True
     prior_art_status: Literal["not_searched"] = "not_searched"
 

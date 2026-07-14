@@ -7,7 +7,7 @@ import os
 from collections.abc import Mapping
 from typing import Literal
 
-from pydantic import Field, ValidationError, field_validator
+from pydantic import Field, ValidationError, ValidationInfo, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_PREFIX = "PATENTPILOT_"
@@ -39,9 +39,12 @@ class RuntimeSettings(BaseSettings):
     )
     artifact_dir: Literal["./artifacts"] = "./artifacts"
     output_dir: Literal["./outputs"] = "./outputs"
-    ai_provider: Literal["mock"] = "mock"
-    external_ai_enabled: Literal[False] = False
-    outbound_network_enabled: Literal[False] = False
+    ai_provider: Literal["mock", "openai"] = "mock"
+    external_ai_enabled: bool = False
+    outbound_network_enabled: bool = False
+    external_api_key: str | None = None
+    openai_model: Literal["gpt-4.1-mini", "gpt-4.1"] = "gpt-4.1-mini"
+    openai_timeout_seconds: int = Field(default=60, ge=10, le=120)
     allowed_hosts: list[str] = Field(default_factory=lambda: ["127.0.0.1", "localhost"])
     allowed_origins: list[str] = Field(
         default_factory=lambda: [
@@ -71,6 +74,36 @@ class RuntimeSettings(BaseSettings):
         }
         if set(value) != expected or len(value) != 2:
             raise ValueError("Only the approved loopback development origins are allowed.")
+        return value
+
+    @field_validator("external_api_key")
+    @classmethod
+    def validate_external_api_key(cls, value: str | None) -> str | None:
+        if value is not None and len(value.strip()) < 20:
+            raise ValueError("The external API key is invalid.")
+        return value
+
+    @field_validator("external_ai_enabled")
+    @classmethod
+    def validate_external_ai_enabled(cls, value: bool, info: ValidationInfo) -> bool:
+        if value and info.data.get("ai_provider") != "openai":
+            raise ValueError("External AI requires the OpenAI provider.")
+        return value
+
+    @field_validator("outbound_network_enabled")
+    @classmethod
+    def validate_outbound_network_enabled(cls, value: bool, info: ValidationInfo) -> bool:
+        if value and not info.data.get("external_ai_enabled", False):
+            raise ValueError("Outbound network requires external AI to be enabled.")
+        return value
+
+    @field_validator("external_api_key")
+    @classmethod
+    def validate_external_api_key_required(
+        cls, value: str | None, info: ValidationInfo
+    ) -> str | None:
+        if info.data.get("external_ai_enabled", False) and not value:
+            raise ValueError("External AI requires an API key.")
         return value
 
 

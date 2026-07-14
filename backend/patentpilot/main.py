@@ -155,7 +155,14 @@ def create_app(
         access_logger = logging.getLogger("uvicorn.access")
         previous_access_log_disabled = access_logger.disabled
         access_logger.disabled = True
-        install_outbound_guard()
+        install_outbound_guard(
+            allowed_external_hosts=(
+                frozenset({"api.openai.com"})
+                if active_settings.external_ai_enabled
+                and active_settings.outbound_network_enabled
+                else frozenset()
+            )
+        )
         if not outbound_guard_installed():
             raise RuntimeError("PatentPilot security initialization failed.")
         app.state.settings = active_settings
@@ -178,6 +185,9 @@ def create_app(
                 LegacyConservativeClaimService,
                 LegacyGroundedMockDraftProvider,
             )
+            from patentpilot.adapters.generation.openai_provider import (
+                OpenAIAssistedDraftProvider,
+            )
 
             active_artifact_store = artifact_store
             if active_artifact_store is None:
@@ -185,10 +195,15 @@ def create_app(
                 artifact_root.mkdir(parents=True, exist_ok=True)
                 active_artifact_store = LocalArtifactStore(artifact_root)
             chemistry = RdkitChemistryService()
+            provider = (
+                OpenAIAssistedDraftProvider(active_settings)
+                if active_settings.external_ai_enabled
+                else GroundedMockDraftProvider()
+            )
             app.state.application_services = build_application_services(
                 active_factory,
                 chemistry,
-                GroundedMockDraftProvider(),
+                provider,
                 ConservativeClaimService(),
                 DocxDocumentExporter(),
                 active_artifact_store,

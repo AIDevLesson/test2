@@ -17,6 +17,7 @@ _ORIGINAL_CONNECT_EX = socket.socket.connect_ex
 _ORIGINAL_SENDTO = socket.socket.sendto
 _INSTALL_LOCK = threading.Lock()
 _INSTALLED = False
+_ALLOWED_EXTERNAL_HOSTS: frozenset[str] = frozenset()
 
 
 class OutboundNetworkBlocked(OSError):
@@ -40,6 +41,17 @@ def is_loopback_host(host: object) -> bool:
         return False
 
 
+def is_allowed_host(host: object) -> bool:
+    if is_loopback_host(host):
+        return True
+    if isinstance(host, bytes):
+        try:
+            host = host.decode("ascii")
+        except UnicodeDecodeError:
+            return False
+    return isinstance(host, str) and host.strip().lower().rstrip(".") in _ALLOWED_EXTERNAL_HOSTS
+
+
 def _host_from_address(address: object) -> object:
     if isinstance(address, tuple) and address:
         return address[0]
@@ -51,59 +63,62 @@ def _blocked() -> OutboundNetworkBlocked:
 
 
 def _guarded_getaddrinfo(host: str | bytes | None, *args: Any, **kwargs: Any) -> Any:
-    if host is None or not is_loopback_host(host):
+    if host is None or not is_allowed_host(host):
         raise _blocked()
     return _ORIGINAL_GETADDRINFO(host, *args, **kwargs)
 
 
 def _guarded_gethostbyaddr(host: str) -> tuple[str, list[str], list[str]]:
-    if not is_loopback_host(host):
+    if not is_allowed_host(host):
         raise _blocked()
     return _ORIGINAL_GETHOSTBYADDR(host)
 
 
 def _guarded_gethostbyname(host: str) -> str:
-    if not is_loopback_host(host):
+    if not is_allowed_host(host):
         raise _blocked()
     return _ORIGINAL_GETHOSTBYNAME(host)
 
 
 def _guarded_gethostbyname_ex(host: str) -> tuple[str, list[str], list[str]]:
-    if not is_loopback_host(host):
+    if not is_allowed_host(host):
         raise _blocked()
     return _ORIGINAL_GETHOSTBYNAME_EX(host)
 
 
 def _guarded_getnameinfo(sockaddr: tuple[object, ...], flags: int) -> tuple[str, str]:
-    if not is_loopback_host(_host_from_address(sockaddr)):
+    if not is_allowed_host(_host_from_address(sockaddr)):
         raise _blocked()
     return _ORIGINAL_GETNAMEINFO(sockaddr, flags)  # type: ignore[arg-type]
 
 
 def _guarded_connect(instance: socket.socket, address: object) -> None:
-    if not is_loopback_host(_host_from_address(address)):
+    if not is_allowed_host(_host_from_address(address)):
         raise _blocked()
     _ORIGINAL_CONNECT(instance, address)  # type: ignore[arg-type]
 
 
 def _guarded_connect_ex(instance: socket.socket, address: object) -> int:
-    if not is_loopback_host(_host_from_address(address)):
+    if not is_allowed_host(_host_from_address(address)):
         raise _blocked()
     return _ORIGINAL_CONNECT_EX(instance, address)  # type: ignore[arg-type]
 
 
 def _guarded_sendto(instance: socket.socket, data: Any, *args: Any) -> int:
     address = args[-1] if args else None
-    if not is_loopback_host(_host_from_address(address)):
+    if not is_allowed_host(_host_from_address(address)):
         raise _blocked()
     return _ORIGINAL_SENDTO(instance, data, *args)
 
 
-def install_outbound_guard() -> None:
+def install_outbound_guard(*, allowed_external_hosts: frozenset[str] = frozenset()) -> None:
     """Install an idempotent process-level guard for DNS, TCP, and UDP calls."""
 
-    global _INSTALLED
+    global _INSTALLED, _ALLOWED_EXTERNAL_HOSTS
     with _INSTALL_LOCK:
+        _ALLOWED_EXTERNAL_HOSTS = frozenset(
+            host.strip().lower().rstrip(".") for host in allowed_external_hosts
+        )
         if _INSTALLED:
             return
         socket.getaddrinfo = _guarded_getaddrinfo

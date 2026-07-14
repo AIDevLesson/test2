@@ -56,9 +56,9 @@
 
 | ID | 통제 | 검증 근거 |
 |---|---|---|
-| SEC-006 | `PATENTPILOT_AI_PROVIDER=mock`만 허용한다. `PATENTPILOT_EXTERNAL_AI_ENABLED` 또는 `PATENTPILOT_OUTBOUND_NETWORK_ENABLED`가 `true`이거나 provider가 mock이 아니면 시작을 거부한다. | 설정 단위 테스트 |
+| SEC-006 | 기본은 mock이다. OpenAI 모드는 provider, 외부 AI, outbound, API key를 모두 명시해야 하며 `[공개]`·`[합성]` 표시가 없는 입력은 전송하지 않는다. | 설정·provider 단위 테스트 |
 | SEC-007 | MVP provider registry에는 `MockModelProvider`만 등록한다. | provider registry 테스트 |
-| SEC-008 | generation 경로에서 외부 HTTP 또는 검색 호출을 수행하지 않는다. backend는 loopback 외 DNS 조회와 TCP connect/connect_ex 및 UDP sendto 목적지를 거부하는 application-level outbound guard를 시작 시 설치한다. | adapter 테스트, DNS·TCP·UDP 차단 integration, 네트워크 차단 E2E |
+| SEC-008 | OpenAI 모드에서만 `api.openai.com`을 outbound allowlist로 열고 그 외 목적지는 계속 차단한다. | adapter 테스트, DNS·TCP·UDP 차단 integration |
 | SEC-009 | mock 출력도 불신 입력으로 취급하고 Pydantic schema와 anti-fabrication validator를 통과시킨다. | provider contract·validator 테스트 |
 | SEC-010 | `openai` 또는 `httpx` 설치 여부는 실제 provider 활성화 권한을 부여하지 않는다. | runtime 설정과 import 경로 감사 |
 
@@ -77,7 +77,7 @@
 | ID | 통제 | 검증 근거 |
 |---|---|---|
 | SEC-016 | MVP 실행에 실제 비밀을 요구하지 않는다. `.env.example`에는 mock과 로컬 경로만 포함한다. | no-key 실행 테스트 |
-| SEC-017 | 향후 API 키는 별도 승인 후 서버 환경변수 또는 OS 비밀 저장소로만 주입하며 브라우저·SQLite·로그에 저장하지 않는다. | 후속 승인 게이트 |
+| SEC-017 | API 키는 서버 환경변수로만 주입하며 브라우저·SQLite·로그·Git에 저장하지 않는다. | 설정·secret·로그 테스트 |
 | SEC-018 | 오류 응답과 stack trace에 설정값, 입력 본문, 파일 경로 또는 비밀을 노출하지 않는다. | 오류 통합 테스트 |
 
 ### 4.5 입력·출력 검증

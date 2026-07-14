@@ -9,7 +9,7 @@
 
 ## 1. 아키텍처 목표
 
-PatentPilot MVP는 대한민국용 한국어 특허 초안을 로컬에서 생성하는 modular monolith다. 사용자 입력과 결정론적 mock provider만으로 초안을 만들며, 구조·수치·청구항 지원과 문서 일관성을 검증한 뒤 `.docx`를 생성한다.
+PatentPilot MVP는 대한민국용 한국어 특허 초안을 로컬에서 생성하는 modular monolith다. 기본은 결정론적 mock provider이며, 명시적 공개·합성 입력에 한해 OpenAI가 문장 표현을 보조한다. 모든 결과는 구조·수치·청구항 지원과 문서 일관성을 로컬에서 검증한 뒤 `.docx`를 생성한다.
 
 설계 우선순위는 다음과 같다.
 
@@ -56,7 +56,7 @@ flowchart LR
     X["External AI / Search"] -. "MVP 미등록·차단" .-> S
 ```
 
-외부 AI와 검색은 단순 UI 비활성화가 아니라 설정, provider registry, runtime 호출 경로와 CSP에서 차단한다.
+외부 AI와 검색은 단순 UI 비활성화가 아니라 설정, provider adapter와 outbound allowlist에서 통제한다. OpenAI adapter는 `api.openai.com`만 허용하고, 제목에 `[공개]`·`[합성]` 표시가 없는 사건은 전송하지 않는다.
 
 ## 4. 저장소 구조
 
