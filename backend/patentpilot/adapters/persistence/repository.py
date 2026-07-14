@@ -31,6 +31,10 @@ from patentpilot.domain.enums import (
     Strategy,
 )
 from patentpilot.domain.findings import ValidationFinding
+from patentpilot.domain.generation_versions import (
+    CURRENT_GENERATION_VERSION_MANIFEST,
+    GenerationVersionManifest,
+)
 from patentpilot.domain.inputs import InputSnapshot
 from patentpilot.domain.rules import can_transition_run
 from patentpilot.ports.persistence import (
@@ -122,7 +126,14 @@ def _run_record(row: GenerationRunRow) -> GenerationRunRecord:
     try:
         provider = ProviderKind(row.provider)
         status = RunStatus(row.status)
-    except ValueError:
+        manifest = GenerationVersionManifest(
+            provider=provider,
+            provider_version=row.provider_version,
+            draft_template_version=row.draft_template_version,
+            claim_template_version=row.claim_template_version,
+            output_schema_version=row.output_schema_version,
+        )
+    except (AttributeError, TypeError, ValueError):
         raise PersistenceIntegrityError() from None
     if row.case_version <= 0:
         raise PersistenceIntegrityError()
@@ -136,6 +147,10 @@ def _run_record(row: GenerationRunRow) -> GenerationRunRecord:
         snapshot_id=_uuid(row.snapshot_id),
         case_version=row.case_version,
         provider=provider,
+        provider_version=manifest.provider_version,
+        draft_template_version=manifest.draft_template_version,
+        claim_template_version=manifest.claim_template_version,
+        output_schema_version=manifest.output_schema_version,
         status=status,
         created_at=created_at,
         updated_at=updated_at,
@@ -315,10 +330,15 @@ class SqlAlchemyGenerationRunRepository:
         *,
         expected_case_version: int,
     ) -> GenerationRunRecord:
+        try:
+            version_manifest = record.version_manifest
+        except (TypeError, ValueError):
+            raise PersistenceIntegrityError() from None
         if (
             expected_case_version <= 0
             or record.case_version != expected_case_version
             or record.provider is not ProviderKind.MOCK
+            or version_manifest != CURRENT_GENERATION_VERSION_MANIFEST
             or record.status is not RunStatus.PENDING
             or datetime_to_storage(record.created_at) != datetime_to_storage(record.updated_at)
         ):
@@ -361,6 +381,10 @@ class SqlAlchemyGenerationRunRepository:
             snapshot_id=str(record.snapshot_id),
             case_version=record.case_version,
             provider=record.provider.value,
+            provider_version=record.provider_version,
+            draft_template_version=record.draft_template_version,
+            claim_template_version=record.claim_template_version,
+            output_schema_version=record.output_schema_version,
             status=record.status.value,
             created_at_utc=timestamp,
             updated_at_utc=timestamp,

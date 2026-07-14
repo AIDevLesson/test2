@@ -3,9 +3,9 @@
 - 문서 상태: Active
 - 최초 작성일: 2026-07-12
 - 최종 수정일: 2026-07-14
-- 관련 결정: DEC-001~DEC-027
+- 관련 결정: DEC-001~DEC-028
 - 관련 승인 게이트: APG-003 (Accepted — Option 1)
-- 관련 아키텍처: ARCH-001~ARCH-012
+- 관련 아키텍처: ARCH-001~ARCH-013
 - 보안 기준: SEC-001~SEC-033, AF-001~AF-009
 
 ## 1. 목적
@@ -125,8 +125,8 @@
 | IT-DB-001 | 최초 Alembic migration이 빈 SQLite에 비파괴적으로 적용 | ARCH-003, DEC-009 |
 | IT-DB-002 | case → snapshot → run → findings → artifact 관계와 transaction rollback | NFR-002, NFR-012 |
 | IT-DB-003 | input snapshot immutable, case update version 증가 | ARCH-009, FR-507 |
-| IT-DB-004 | 기존 generation row를 v1 version manifest로 비파괴 backfill하고 신규 v2 row를 정확히 저장 | NFR-002, NFR-012, ARCH-005 |
-| IT-GEN-001 | validated/exported v1·v2 run을 각각 고정 version으로 재구성하고 미지원 version은 fail-closed | NFR-002, NFR-007, NFR-012, DEC-016 |
+| IT-DB-004 | 기존 generation row를 v1 version manifest로 비파괴 backfill하면서 case·snapshot·finding·artifact의 모든 기존 열·PK/FK·timestamp·payload/hash를 보존하고, 신규 insert는 canonical v2만 허용하며 provider/version update를 차단 | NFR-002, NFR-012, DEC-028, ARCH-005, ARCH-013 |
+| IT-GEN-001 | v1 historical transform과 v2 current transform을 exact profile로 resolve하고, component cross-wire·unknown·mixed manifest 및 현재 명세서 support·anti-fabrication·DEC-027 불일치 v1을 artifact·상태 변경 없이 fail-closed | NFR-002, NFR-007, NFR-012, DEC-016, DEC-027, DEC-028, ARCH-013 |
 | IT-API-001 | health/runtime에 mock·KR·ko·prior-art not-searched·external disabled 표시 | DEC-001, DEC-002, DEC-007, PDEC-003 |
 | IT-API-002 | CRUD와 generation 상태 전이의 정상·409·404·422 응답 | FR-701~FR-704 |
 | IT-API-003 | API 오류에 사건 본문·경로·stack trace 없음 | NFR-008, SEC-018 |
@@ -162,7 +162,7 @@
 | IT-DOCX-006 | UUID filename, output root containment, reparse-point 거부, atomic finalize와 안전한 download header | SEC-032 |
 | IT-DOCX-007 | 외부 선행기술 조사 미수행·사용자 입력 기반 고지 존재 | FR-206, CT-PRIOR-001 |
 | IT-DOCX-008 | structured label과 exact 사용자 입력이 validated draft와 DOCX에서 동일하게 유지된다. 선택 구조의 exact 값과 current source는 비청구항 명세서에, 이미지는 DOCX embedded media에 존재한다. `/representative_smiles` role/reference는 claim limitation support/provenance, claim·claim-block provenance와 claim assertion에서 제외하고 동일 문자열의 다른 source path는 허용한다 | FR-301~FR-305, FR-402, FR-408, FR-601~FR-604, NFR-012, DEC-026, DEC-027 |
-| IT-DOCX-009 | 과거 run의 DOCX가 pinned generation version과 동일하고 미지원 version은 export되지 않음 | NFR-002, NFR-012, IT-GEN-001 |
+| IT-DOCX-009 | DOCX exporter profile이 저장 manifest와 일치하고, 기존 completed artifact도 반환·download 전 pinned profile과 현재 safety를 통과해야 한다. unsafe v1·unknown·mixed는 파일·SHA·metadata를 보존한 채 접근·재수출을 차단 | NFR-002, NFR-012, DEC-027, DEC-028, ARCH-013, IT-GEN-001 |
 | IT-DOCX-010 | claim section을 법률 문장화 전 근거 골격으로 명시하고 출원용 청구항 문장이 아님을 고지 | FR-603, NFR-003, DEC-014, DEC-026 |
 | QA-DOCX-001 | 렌더링된 페이지에서 한글·구조·줄바꿈 시각 확인 | NFR-004, AC-014, AC-015 |
 | QA-DOCX-002 | Microsoft Word가 설치된 검증 환경에서 COM open·repaginate·close smoke | FR-601, NFR-004 |

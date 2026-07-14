@@ -40,6 +40,18 @@ from patentpilot.domain.enums import (
     TemplateFragmentId,
 )
 from patentpilot.domain.findings import ValidationFinding
+from patentpilot.domain.generation_versions import (
+    CLAIM_TEMPLATE_VERSION_V1,
+    CLAIM_TEMPLATE_VERSION_V2,
+    CURRENT_GENERATION_VERSION_MANIFEST,
+    DRAFT_TEMPLATE_VERSION_V1,
+    DRAFT_TEMPLATE_VERSION_V2,
+    LEGACY_GENERATION_VERSION_MANIFEST,
+    MOCK_PROVIDER_VERSION_V1,
+    MOCK_PROVIDER_VERSION_V2,
+    OUTPUT_SCHEMA_VERSION_V1,
+    GenerationVersionManifest,
+)
 from patentpilot.domain.inputs import (
     InputSnapshot,
     InputValue,
@@ -94,7 +106,13 @@ from patentpilot.domain.structures import (
 
 __all__ = [
     "CANONICALIZATION_SCHEME",
+    "CLAIM_TEMPLATE_VERSION_V1",
+    "CLAIM_TEMPLATE_VERSION_V2",
+    "CURRENT_GENERATION_VERSION_MANIFEST",
     "DRAFT_REVIEW_WARNING",
+    "DRAFT_TEMPLATE_VERSION_V1",
+    "DRAFT_TEMPLATE_VERSION_V2",
+    "LEGACY_GENERATION_VERSION_MANIFEST",
     "MAX_CANONICAL_SMILES_LENGTH",
     "MAX_CHEMISTRY_INPUT_CHARS",
     "MAX_DUPLICATE_ASSESSMENTS",
@@ -105,6 +123,9 @@ __all__ = [
     "MAX_STRUCTURE_BONDS",
     "MAX_STRUCTURE_COMPONENTS",
     "MISSING_INPUT_MARKER",
+    "MOCK_PROVIDER_VERSION_V1",
+    "MOCK_PROVIDER_VERSION_V2",
+    "OUTPUT_SCHEMA_VERSION_V1",
     "PRIOR_ART_NOTICE",
     "STRUCTURE_POLICY_VERSION",
     "STRUCTURE_SOURCE_FIELD_PATH",
@@ -124,6 +145,7 @@ __all__ = [
     "DraftSection",
     "FindingSeverity",
     "GenerationReadiness",
+    "GenerationVersionManifest",
     "InputFieldReference",
     "InputSnapshot",
     "InputValue",

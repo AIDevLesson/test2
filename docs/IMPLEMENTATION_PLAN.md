@@ -170,7 +170,7 @@ PRD ID 없이 MVP에서 제외되는 로그인·권한, 실제 외부 AI, 공동
 | M6 Audit | TASK-010 mvp-e2e-audit | core E2E, performance update, a11y, responsive, build, traceability | 모든 Included·Partial 적용 범위 | 전체 gate, requirement audit |
 | M7 Quality | TASK-011 input-clarity-red-team — Done | 입력 필수성·도움말·검토·오류 명료화, 데이터 유실·접근성·모바일 hardening | FR-001~FR-008 적용 부분, FR-101, FR-102, FR-105, FR-504~FR-507 적용 부분, NFR-005~NFR-007, DEC-025 | component·a11y·responsive·full regression 통과 |
 | M7 Quality | TASK-012 grounded-draft-quality — Done | Unicode code-point exact 입력 근거를 보존하는 명세서, 발명 유형별 claim 근거 골격, 서면 support와 generation readiness 개선 | FR-101~FR-105, FR-301~FR-306, FR-402, FR-408, FR-501~FR-505, FR-601~FR-604, FR-701~FR-703, NFR-001~NFR-003, NFR-007, NFR-012, DEC-015, DEC-016, DEC-024~DEC-027, APG-003 | CT-MOCK-004~006, UT-AF-007~009, UT-CLAIM-007~009, UT-INPUT-003, UT-PROV-003, UT-PERF-004, IT-API-005~006, IT-DOCX-008·010, E2E-STRUCT-001, full gate·독립 재감사 통과 |
-| M7 Quality | TASK-013 generation-version-pinning — Planned | 기존 validated run의 provider/template/schema version 고정과 재구성 불변성 | NFR-002, NFR-007, NFR-012, DEC-007, DEC-016 | migration·persistence·generation integration |
+| M7 Quality | TASK-013 generation-version-pinning — Done | 기존 validated run의 provider/template/schema version 고정과 재구성 불변성 | NFR-002, NFR-007, NFR-012, DEC-007, DEC-016, DEC-027, DEC-028 | IT-DB-004, IT-GEN-001, IT-DOCX-009와 전체 gate 통과 |
 
 ## 4. 의존성과 실행 순서
 
@@ -299,11 +299,13 @@ TASK-001
 
 ### TASK-013 — Generation version pinning
 
-- Status: Planned
-- In scope: validated run에 provider kind/version, draft template version, claim template version, output schema version을 불변 저장하고 과거 run 재구성에 당시 version만 사용. 기존 row는 v1으로 비파괴 backfill하고 미지원 version은 fail-closed
-- Tests: IT-DB-004, IT-GEN-001, IT-DOCX-009를 포함한 비파괴 migration, persistence, v1/v2 generation reconstruction과 DOCX 회귀
+- Status: Done
+- In scope: validated run에 provider kind/version, draft template version, claim template version, output schema version을 불변 저장하고 과거 run 재구성에 당시 version만 사용. 기존 row는 v1으로 비파괴 backfill하고 신규 DB insert는 v2로 제한하며 미지원·혼합·cross-wired profile은 fail-closed
+- Tests: IT-DB-004, IT-GEN-001, IT-DOCX-009를 포함한 case·snapshot·finding·artifact 보존 migration, 실제 migrated SQLAlchemy v1 경로, v1/v2 profile binding과 DOCX·download 회귀
 - Rollback: 코드와 forward migration commit을 되돌리되 사용자 DB 삭제·reset은 하지 않음
+- Safety: v1 historical transform의 출력 형식은 소급 변경하지 않지만 명세서 support, anti-fabrication과 DEC-027을 포함한 현재 terminal safety는 그대로 적용한다. 불일치 legacy run은 자동 변환하지 않고 fail-closed하며 기존 completed artifact는 삭제·재작성하지 않되 접근·재수출도 허용하지 않는다.
 - Stop: destructive migration 또는 승인되지 않은 provider/architecture 변경 필요
+- Result: 전체 gate backend 832 passed·1 OS 권한 skip·2 timing deselected, 별도 timing 2 passed, branch coverage 88.88%; frontend 50 passed와 production build·audit 통과. persistence·pipeline·문서 독립 재감사 최종 Critical/High/Medium 0.
 
 ## 6. 파일·데이터·API·환경 영향
 

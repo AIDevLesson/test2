@@ -1,11 +1,11 @@
 # PatentPilot Project Progress
 
-- Orchestration phase: G6 — CHECKPOINT (TASK-012)
-- Current milestone: M7 Post-MVP Quality Hardening
-- Active task: TASK-012 — 근거 기반 명세서·청구항 품질
-- Task status: Done — 이 기록을 포함하는 local checkpoint commit
-- Current branch: `codex/task-012-grounded-draft-quality`
-- Last local implementation commit: `7eaeb24 fix: clarify invention input workflow`
+- Orchestration phase: G9 — COMPLETE
+- Current milestone: M7 Post-MVP Quality Hardening — Complete
+- Active task: 없음
+- Task status: Done
+- Current branch: `main` (TASK-013 checkpoint의 local `--ff-only` 통합 대상)
+- Last local implementation commit: 이 문서를 포함하는 `feat: pin generation version manifests` task commit
 - Post-MVP baseline commit: `ceaa949 docs: record local MVP completion`
 - Goal baseline commit: `046c94c28824e8c8bc15dbdf16378664261eb8bc`
 - Last updated: 2026-07-14
@@ -52,7 +52,8 @@
 - TASK-009 security-hardening — 완료, `c2f551d`
 - TASK-010 mvp-e2e-audit — 완료, `e94445b`
 - TASK-011 input-clarity-red-team — 완료, `7eaeb24 fix: clarify invention input workflow`
-- TASK-012 grounded-draft-quality — 완료, 이 기록을 포함하는 `feat: harden grounded patent draft quality` local task commit
+- TASK-012 grounded-draft-quality — 완료, `4434ac3 feat: harden grounded patent draft quality`
+- TASK-013 generation-version-pinning — 완료, 이 문서를 포함하는 `feat: pin generation version manifests` task commit
 
 ## Pending tasks
 
@@ -77,8 +78,8 @@
 - [x] TASK-009 security-hardening — Done, `c2f551d`
 - [x] TASK-010 mvp-e2e-audit — Done, `e94445b`
 - [x] TASK-011 input-clarity-red-team — Done, `7eaeb24`
-- [x] TASK-012 grounded-draft-quality — Done, checkpoint commit pending creation
-- [ ] TASK-013 generation-version-pinning — Planned
+- [x] TASK-012 grounded-draft-quality — Done, `4434ac3`
+- [x] TASK-013 generation-version-pinning — Done
 
 ## Approval gates
 
@@ -98,10 +99,19 @@
 
 ## Blockers
 
-- TASK-012 범위 blocker: 없음. 전체 gate와 독립 코드·문서·범위 재감사 완료.
-- 통합 게이트: TASK-012와 TASK-013의 checkpoint가 모두 검증되기 전에는 어느 결과도 local `main`에 fast-forward하지 않는다.
+- 없음. TASK-012와 TASK-013의 전체 gate·독립 재감사가 모두 통과했다.
 
 ## Last verification
+
+- 2026-07-14 — TASK-013 final gate and independent re-audit
+  - exact manifest: 기존 row v1 backfill, 신규 DB·repository v2-only, provider와 네 version field 불변, unknown·mixed·component cross-wire 차단
+  - safety: v1 historical format을 소급 변경하지 않고 current specification support·anti-fabrication·DEC-027을 적용. unsafe v1과 unknown manifest의 GET·export·download를 artifact·상태 변경 없이 409 차단
+  - migration: case·snapshot·run·finding·artifact의 모든 기존 열·PK/FK·timestamp·payload/hash 보존, raw v1·mixed·version 생략 insert 거부, 실제 Alembic 0001→0002→SQLAlchemy→FastAPI v1 경로 검증
+  - final `scripts/check.ps1`: backend 832 passed, 1 directory-symlink 권한 skip, 2 timing deselected; branch-aware coverage 88.88%; 별도 timing 2 passed
+  - frontend 50 passed; statements 86.11%, branches 88.25%, functions 86.54%, lines 87.25%; format·lint·typecheck·production build·production audit 통과
+  - 문서 변경 후 repository contract 6 passed와 `git diff --check` 통과
+  - 독립 persistence·pipeline·문서/scope 최종 재감사: Critical 0, High 0, Medium 0
+  - production dependency·공개 API schema·외부 전송·실제 secret/기밀 fixture·remote operation 변경: 0
 
 - 2026-07-14 — TASK-012 final gate and independent re-audit
   - final `scripts/check.ps1`: backend 810 passed, 1 directory-symlink 권한 skip, 2 timing deselected; branch-aware coverage 88.78%
@@ -348,8 +358,16 @@
   - Resolution: full revalidation, safe failure construction, current-source checks and locator/source identity invariants.
 - Resolved Medium: domain PNG and unexpected RDKit exception contracts were incomplete.
   - Resolution: CRC/chunk/zlib/scanline validation and internal-failure classification without raw exception leakage.
+- Resolved High: legacy defaults와 v1 허용 INSERT trigger 조합이 신규 raw row를 v1으로 오분류할 수 있었다.
+  - Resolution: 기존 row backfill 뒤 모든 신규 INSERT를 canonical v2로만 허용하고 explicit v1·mixed·version 생략 회귀를 추가했다.
+- Resolved High: persisted manifest와 실제 provider·claim·exporter implementation profile이 cross-wire될 수 있었다.
+  - Resolution: 각 component의 exact manifest 결속과 v1/v2 cross-wire 거부를 registry 경계에서 강제했다.
+- Resolved High: v1 validator가 명세서 support 누락을 면제하고 기존 artifact가 profile·safety 확인 전에 반환될 수 있었다.
+  - Resolution: current specification support를 v1에도 적용하고 GET·export·download가 기존 artifact 반환 전에 pinned profile과 safety를 재검증한다.
+- Resolved Medium: `Next automatic action`과 backlog가 완료된 TASK-012·TASK-013 이전 상태를 가리켰다.
+  - Resolution: 최종 checkpoint·local main 통합·audit 순서로 갱신하고 완료 항목을 backlog에서 제거했다.
 - Open implementation findings: Critical 0, High 0
-- Open contract gates: 1 — TASK-013 generation version pinning
+- Open contract gates: 0
 
 ## Backlog
 
@@ -366,19 +384,18 @@
 - TASK-005/TASK-006 application wiring must use `RdkitChemistryService.assess` for readiness and duplicate reassessment resolvers
 - Stabilize the pre-existing TASK-002 2-second performance assertion against host load without weakening its complexity guarantee
 - Recover or expire a stale pending run after a process crash without deleting user data
-- TASK-013에서 mock provider/draft template/claim template/output schema version을 run metadata에 고정하고 기존 row를 v1으로 backfill
 - Reduce the Ketcher production bundle through approved code splitting
 
 ## Remote operation baseline
 
 - M7 시작 시 local `main`과 `origin/main`은 모두 `ceaa949`였다.
-- TASK-011 결과는 local commit과 local `main` fast-forward까지만 수행하며 `origin/main`은 `ceaa949`에 유지한다.
+- TASK-011~TASK-013 결과는 local commit과 local `main` fast-forward까지만 수행하며 `origin/main`은 `ceaa949`에 유지한다.
 - 이 M7 cycle에서 remote push, PR, tag, release 또는 deploy를 수행하지 않았다.
 - 이후에도 별도 승인 없이 remote operation을 수행하지 않는다.
 
 ## Next automatic action
 
-TASK-012 전체 gate와 독립 재감사를 완료하고 checkpoint commit을 만든다. 이어서 같은 이력 위에서 TASK-013 version pinning과 v1/v2 replay를 완료한 뒤, 두 checkpoint가 모두 통과한 경우에만 local `main`을 함께 fast-forward한다. remote push, PR, release와 deployment는 자동 범위가 아니다.
+자동 진행할 다음 task는 없다. 원격 push, PR, release, deployment 또는 새 제품 범위는 사용자 별도 승인 후 시작한다.
 
 ## Historical G9 MVP completion — 2026-07-13
 

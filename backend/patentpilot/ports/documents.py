@@ -8,6 +8,7 @@ from typing import Protocol
 from uuid import UUID
 
 from patentpilot.domain import DraftBundle, InputSnapshot, RenderedPng
+from patentpilot.domain.generation_versions import GenerationVersionManifest
 
 
 class DocumentExportError(RuntimeError):
@@ -50,6 +51,8 @@ def docx_download_headers(artifact: DocumentArtifact) -> dict[str, str]:
 
 
 class DocumentExporter(Protocol):
+    version_manifest: GenerationVersionManifest
+
     def export(
         self,
         snapshot: InputSnapshot,

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import zipfile
+from collections.abc import Callable
 from io import BytesIO
 from urllib.parse import unquote
 
@@ -22,8 +23,14 @@ from patentpilot.domain import (
     DraftSection,
     InputSnapshot,
     RenderedPng,
+    ValidationFinding,
     validate_anti_fabrication,
     validate_claim_support,
+)
+from patentpilot.domain.generation_versions import (
+    CURRENT_GENERATION_VERSION_MANIFEST,
+    LEGACY_GENERATION_VERSION_MANIFEST,
+    GenerationVersionManifest,
 )
 from patentpilot.ports.documents import DocumentExportError
 from PIL import Image
@@ -44,6 +51,8 @@ SECTION_HEADINGS = {
     DraftSection.EXAMPLES: "실시예 초안",
     DraftSection.CLAIMS: "청구항 초안용 근거 골격(법률 문장화 전)",
 }
+
+ClaimSupportValidator = Callable[[InputSnapshot, DraftBundle], tuple[ValidationFinding, ...]]
 
 
 def _relationship_target_is_safe(relationship_part: str, target: str) -> bool:
@@ -298,6 +307,24 @@ def verify_docx_package(content: bytes, *, image_required: bool) -> None:
 
 
 class DocxDocumentExporter:
+    def __init__(
+        self,
+        *,
+        version_manifest: GenerationVersionManifest = CURRENT_GENERATION_VERSION_MANIFEST,
+    ) -> None:
+        self.version_manifest = version_manifest
+        if version_manifest == CURRENT_GENERATION_VERSION_MANIFEST:
+            claim_validator: ClaimSupportValidator = validate_claim_support
+        elif version_manifest == LEGACY_GENERATION_VERSION_MANIFEST:
+            from patentpilot.adapters.generation.legacy_claim_support import (
+                validate_legacy_claim_support,
+            )
+
+            claim_validator = validate_legacy_claim_support
+        else:
+            raise ValueError("The DOCX exporter generation manifest is unsupported.")
+        self._claim_validator = claim_validator
+
     def export(
         self,
         snapshot: InputSnapshot,
@@ -307,7 +334,7 @@ class DocxDocumentExporter:
     ) -> bytes:
         snapshot = InputSnapshot.model_validate(snapshot)
         bundle = DraftBundle.model_validate(bundle)
-        if validate_claim_support(snapshot, bundle) or validate_anti_fabrication(snapshot, bundle):
+        if self._claim_validator(snapshot, bundle) or validate_anti_fabrication(snapshot, bundle):
             raise DocumentExportError()
         image_bytes = _require_depiction(snapshot, depiction)
         try:

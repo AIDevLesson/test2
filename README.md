@@ -6,8 +6,8 @@ OLED 소재 연구원이 입력한 발명정보와 사용자 제공 구조를 �
 
 ## 현재 상태
 
-- Orchestration phase: G6 — CHECKPOINT (post-MVP quality hardening)
-- 구현 상태: 대한민국용 한국어 로컬 MVP와 TASK-012 근거 기반 초안·청구항 품질 개선 완료, TASK-013 생성 버전 고정 예정
+- Orchestration phase: G9 — COMPLETE
+- 구현 상태: 대한민국용 한국어 로컬 MVP와 M7 TASK-011~TASK-013 품질 개선 완료
 - 대상 환경: Windows 로컬 개발 환경
 - 외부 AI: 사용하지 않음, mock provider only
 - 외부 전송: 금지
@@ -36,6 +36,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\dev.ps1
 3. 신규 화합물·치환기 범위 발명은 유효한 대표 SMILES가 초안 생성에 필수이며 검증된 구조가 독립항 근거 골격의 한정으로 포함됩니다. 조성물·성능 개선에서 SMILES는 선택 입력이며, 입력하면 명세서와 DOCX 구조식에만 표시되고 `representative_smiles` 역할로는 청구항 근거 골격에 포함되지 않습니다. 모든 유형에서 입력한 SMILES가 유효하지 않으면 생성할 수 없습니다.
 4. 합성정보에는 실제 수행 사실과 계획을 구분하고, 성능값에는 실제 측정한 수치·단위·시료·조건만 입력합니다. 기대 효과는 측정값으로 쓰지 않습니다.
 5. 최종 검토에서 `생성 차단`과 `품질 위험`을 구분해 확인합니다. 부분 저장은 허용되지만, 생성 필수 입력이 모두 준비돼야 초안 생성이 가능합니다.
+
+APG-003 선택지 1은 신규 v2 생성에 적용됩니다. TASK-012 이전 historical v1 run이 현재 명세서 support·anti-fabrication·구조 역할 정책을 만족하지 못하면, 시스템은 기존 로컬 파일을 삭제하거나 바꾸지 않지만 해당 초안의 재열람·재내보내기·download를 차단합니다. 이 경우 현재 입력으로 새 v2 generation을 만들어야 합니다.
 
 사건을 바꾸기 전 미저장 입력, 아직 목록에 추가하지 않은 성능값, Ketcher에서 SMILES로 가져오지 않은 편집 내용이 있으면 화면이 명시적으로 중단하고 확인을 요구합니다.
 

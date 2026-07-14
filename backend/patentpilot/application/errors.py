@@ -54,6 +54,11 @@ class GenerationExecutionError(ApplicationError):
     safe_message = "입력 근거를 벗어나지 않는 초안을 만들 수 없어 생성을 중단했습니다."
 
 
+class GenerationVersionUnsupportedError(ApplicationError):
+    code = "GENERATION_VERSION_UNSUPPORTED"
+    safe_message = "이 생성 작업의 고정 버전을 안전하게 재구성할 수 없습니다."
+
+
 class ArtifactExportError(ApplicationError):
     code = "ARTIFACT_EXPORT_FAILED"
     safe_message = "검증된 DOCX 산출물을 만들 수 없어 내보내기를 중단했습니다."

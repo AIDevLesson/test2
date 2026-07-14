@@ -29,10 +29,14 @@ from patentpilot.domain import (
 )
 from patentpilot.domain.base import MAX_ASSERTIONS_PER_BLOCK
 from patentpilot.domain.drafts import SECTION_SEQUENCE, TEMPLATE_FRAGMENT_TEXT
+from patentpilot.domain.generation_versions import (
+    CURRENT_GENERATION_VERSION_MANIFEST,
+    DRAFT_TEMPLATE_VERSION_V2,
+)
 from patentpilot.domain.inputs import InputValue, PerformanceDatum
 from patentpilot.ports.generation import DraftInputNotReadyError, UnsafeDraftError
 
-TEMPLATE_VERSION = "grounded-mock-v2"
+TEMPLATE_VERSION = DRAFT_TEMPLATE_VERSION_V2
 REQUIRED_FIELDS = (
     "invention_type",
     "technical_field",
@@ -306,6 +310,8 @@ def _joined(values: Iterable[str]) -> str:
 
 
 class GroundedMockDraftProvider:
+    version_manifest = CURRENT_GENERATION_VERSION_MANIFEST
+
     """Create a schema-valid draft without inference, completion, or external calls."""
 
     def generate(self, snapshot: InputSnapshot, *, run_id: UUID) -> DraftBundle:

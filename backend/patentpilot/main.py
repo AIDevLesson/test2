@@ -23,6 +23,7 @@ from patentpilot.api.v1.runtime import router as runtime_router
 from patentpilot.application.services import build_application_services
 from patentpilot.core.config import RuntimeSettings, load_settings
 from patentpilot.core.network import install_outbound_guard, outbound_guard_installed
+from patentpilot.domain.generation_versions import LEGACY_GENERATION_VERSION_MANIFEST
 from patentpilot.ports.documents import ArtifactStore
 from patentpilot.ports.persistence import UnitOfWorkFactory
 
@@ -174,6 +175,8 @@ def create_app(
             from patentpilot.adapters.generation import (
                 ConservativeClaimService,
                 GroundedMockDraftProvider,
+                LegacyConservativeClaimService,
+                LegacyGroundedMockDraftProvider,
             )
 
             active_artifact_store = artifact_store
@@ -189,6 +192,11 @@ def create_app(
                 ConservativeClaimService(),
                 DocxDocumentExporter(),
                 active_artifact_store,
+                legacy_provider=LegacyGroundedMockDraftProvider(),
+                legacy_claims=LegacyConservativeClaimService(),
+                legacy_exporter=DocxDocumentExporter(
+                    version_manifest=LEGACY_GENERATION_VERSION_MANIFEST
+                ),
             )
         try:
             yield

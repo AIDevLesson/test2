@@ -21,6 +21,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 UUID_LENGTH = 36
 UTC_TIMESTAMP_LENGTH = 27
 SHA256_LENGTH = 64
+GENERATION_VERSION_LENGTH = 64
 
 
 class PersistenceBase(DeclarativeBase):
@@ -119,6 +120,17 @@ class GenerationRunRow(PersistenceBase):
         CheckConstraint("case_version > 0", name="ck_runs_case_version_positive"),
         CheckConstraint("provider = 'mock'", name="ck_runs_provider"),
         CheckConstraint(
+            "((provider_version = 'mock-provider-v1' "
+            "AND draft_template_version = 'grounded-mock-v1' "
+            "AND claim_template_version = 'conservative-claim-v1' "
+            "AND output_schema_version = 'draft-v1') OR "
+            "(provider_version = 'mock-provider-v2' "
+            "AND draft_template_version = 'grounded-mock-v2' "
+            "AND claim_template_version = 'conservative-claim-v2' "
+            "AND output_schema_version = 'draft-v1'))",
+            name="ck_runs_version_manifest",
+        ),
+        CheckConstraint(
             "status IN ('pending', 'generated', 'validation_failed', 'validated', "
             "'export_failed', 'exported')",
             name="ck_runs_status",
@@ -138,6 +150,16 @@ class GenerationRunRow(PersistenceBase):
     snapshot_id: Mapped[str] = mapped_column(String(UUID_LENGTH), nullable=False)
     case_version: Mapped[int] = mapped_column(Integer, nullable=False)
     provider: Mapped[str] = mapped_column(String(16), nullable=False)
+    provider_version: Mapped[str] = mapped_column(String(GENERATION_VERSION_LENGTH), nullable=False)
+    draft_template_version: Mapped[str] = mapped_column(
+        String(GENERATION_VERSION_LENGTH), nullable=False
+    )
+    claim_template_version: Mapped[str] = mapped_column(
+        String(GENERATION_VERSION_LENGTH), nullable=False
+    )
+    output_schema_version: Mapped[str] = mapped_column(
+        String(GENERATION_VERSION_LENGTH), nullable=False
+    )
     status: Mapped[str] = mapped_column(String(32), nullable=False)
     created_at_utc: Mapped[str] = mapped_column(String(UTC_TIMESTAMP_LENGTH), nullable=False)
     updated_at_utc: Mapped[str] = mapped_column(String(UTC_TIMESTAMP_LENGTH), nullable=False)

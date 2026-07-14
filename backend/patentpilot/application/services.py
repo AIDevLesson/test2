@@ -17,7 +17,12 @@ from patentpilot.application.errors import (
     GenerationExecutionError,
     GenerationNotReadyError,
     GenerationRunNotFoundError,
+    GenerationVersionUnsupportedError,
     PersistenceFailureError,
+)
+from patentpilot.application.generation_profiles import (
+    GenerationPipeline,
+    GenerationProfileRegistry,
 )
 from patentpilot.application.models import (
     ArtifactView,
@@ -30,7 +35,6 @@ from patentpilot.domain import (
     DraftBundle,
     GenerationReadiness,
     InputSnapshot,
-    ProviderKind,
     RenderedPng,
     RunStatus,
     StructureInput,
@@ -38,6 +42,10 @@ from patentpilot.domain import (
     UserPerformanceDatum,
     ValidStructureAssessment,
     validate_generation_readiness,
+)
+from patentpilot.domain.generation_versions import (
+    CURRENT_GENERATION_VERSION_MANIFEST,
+    LEGACY_GENERATION_VERSION_MANIFEST,
 )
 from patentpilot.ports.chemistry import ChemistryService
 from patentpilot.ports.documents import (
@@ -245,9 +253,7 @@ class GenerationApplicationService:
         self,
         uow_factory: UnitOfWorkFactory,
         chemistry: ChemistryService,
-        provider: DraftProvider,
-        claims: ClaimService,
-        exporter: DocumentExporter,
+        profiles: GenerationProfileRegistry,
         artifacts: ArtifactStore,
         *,
         clock: Clock = _utc_now,
@@ -255,14 +261,24 @@ class GenerationApplicationService:
     ) -> None:
         self._uow_factory = uow_factory
         self._chemistry = chemistry
-        self._provider = provider
-        self._claims = claims
-        self._exporter = exporter
+        self._profiles = profiles
         self._artifacts = artifacts
         self._clock = clock
         self._uuid_factory = uuid_factory
 
-    def _draft(self, snapshot: InputSnapshot, run_id: UUID) -> DraftBundle:
+    def _pipeline_for_run(self, run: GenerationRunRecord) -> GenerationPipeline:
+        try:
+            manifest = run.version_manifest
+        except ValueError:
+            raise GenerationVersionUnsupportedError() from None
+        return self._profiles.resolve(manifest)
+
+    def _draft(
+        self,
+        snapshot: InputSnapshot,
+        run_id: UUID,
+        pipeline: GenerationPipeline,
+    ) -> DraftBundle:
         assessment = self._chemistry.assess(snapshot)
         readiness = validate_generation_readiness(
             snapshot,
@@ -272,8 +288,8 @@ class GenerationApplicationService:
         if not readiness.can_generate:
             raise GenerationNotReadyError(readiness.findings)
         try:
-            bundle = self._provider.generate(snapshot, run_id=run_id)
-            return self._claims.populate(
+            bundle = pipeline.provider.generate(snapshot, run_id=run_id)
+            populated = pipeline.claims.populate(
                 snapshot,
                 bundle,
                 structure_assessment=(
@@ -281,6 +297,12 @@ class GenerationApplicationService:
                 ),
                 structure_assessment_resolver=self._chemistry.assess,
             )
+            if (
+                populated.provider is not pipeline.version_manifest.provider
+                or populated.schema_version != pipeline.version_manifest.output_schema_version
+            ):
+                raise DraftGenerationError("Generated output version metadata does not match.")
+            return populated
         except DraftGenerationError:
             raise GenerationExecutionError() from None
 
@@ -332,7 +354,17 @@ class GenerationApplicationService:
                     case_id=stored.case.case_id,
                     snapshot_id=stored.latest_snapshot.snapshot_id,
                     case_version=stored.case.version,
-                    provider=ProviderKind.MOCK,
+                    provider=self._profiles.current.version_manifest.provider,
+                    provider_version=self._profiles.current.version_manifest.provider_version,
+                    draft_template_version=(
+                        self._profiles.current.version_manifest.draft_template_version
+                    ),
+                    claim_template_version=(
+                        self._profiles.current.version_manifest.claim_template_version
+                    ),
+                    output_schema_version=(
+                        self._profiles.current.version_manifest.output_schema_version
+                    ),
                     status=RunStatus.PENDING,
                     created_at=now,
                     updated_at=now,
@@ -353,7 +385,7 @@ class GenerationApplicationService:
         except PersistenceError:
             raise PersistenceFailureError() from None
         try:
-            draft = self._draft(stored.latest_snapshot, run.run_id)
+            draft = self._draft(stored.latest_snapshot, run.run_id, self._profiles.current)
         except (GenerationNotReadyError, GenerationExecutionError):
             self._transition(run.run_id, RunStatus.PENDING, RunStatus.VALIDATION_FAILED)
             raise
@@ -383,8 +415,9 @@ class GenerationApplicationService:
 
     def get(self, run_id: UUID) -> GenerationView:
         run, snapshot = self._load_run_snapshot(run_id)
+        pipeline = self._pipeline_for_run(run)
         draft = (
-            self._draft(snapshot, run_id)
+            self._draft(snapshot, run_id, pipeline)
             if run.status in {RunStatus.VALIDATED, RunStatus.EXPORTED}
             else None
         )
@@ -392,6 +425,10 @@ class GenerationApplicationService:
 
     def export_docx(self, run_id: UUID) -> ArtifactView:
         run, snapshot = self._load_run_snapshot(run_id)
+        if run.status not in {RunStatus.VALIDATED, RunStatus.EXPORTED}:
+            raise ArtifactExportError()
+        pipeline = self._pipeline_for_run(run)
+        draft = self._draft(snapshot, run_id, pipeline)
         try:
             with self._uow_factory() as uow:
                 existing = uow.runs.get_artifact_for_run(run_id)
@@ -402,10 +439,9 @@ class GenerationApplicationService:
                 return ArtifactView(metadata=existing)
             raise PersistenceFailureError()
         if run.status is not RunStatus.VALIDATED:
-            raise ArtifactExportError()
+            raise PersistenceFailureError()
 
         try:
-            draft = self._draft(snapshot, run_id)
             assessment = self._chemistry.assess(snapshot)
             depiction = (
                 self._chemistry.depict_png(snapshot, assessment)
@@ -414,12 +450,12 @@ class GenerationApplicationService:
             )
             if depiction is not None and not isinstance(depiction, RenderedPng):
                 raise DocumentExportError()
-            content = self._exporter.export(snapshot, draft, depiction=depiction)
+            content = pipeline.exporter.export(snapshot, draft, depiction=depiction)
             artifact = self._artifacts.write_docx(
                 content,
                 artifact_id=self._uuid_factory(),
             )
-        except (ArtifactStorageError, DocumentExportError, GenerationExecutionError):
+        except (ArtifactStorageError, DocumentExportError):
             self._transition(run_id, RunStatus.VALIDATED, RunStatus.EXPORT_FAILED)
             raise ArtifactExportError() from None
 
@@ -456,6 +492,8 @@ class GenerationApplicationService:
         try:
             with self._uow_factory() as uow:
                 metadata = uow.runs.get_artifact(artifact_id)
+                run = None if metadata is None else uow.runs.get(metadata.run_id)
+                snapshot = None if run is None else uow.cases.get_snapshot(run.snapshot_id)
         except PersistenceError:
             raise PersistenceFailureError() from None
         if (
@@ -465,6 +503,18 @@ class GenerationApplicationService:
             or metadata.sha256 is None
         ):
             raise ArtifactNotFoundError()
+        if (
+            run is None
+            or snapshot is None
+            or run.status is not RunStatus.EXPORTED
+            or metadata.run_id != run.run_id
+            or snapshot.case_id != run.case_id
+            or snapshot.snapshot_id != run.snapshot_id
+            or snapshot.case_version != run.case_version
+        ):
+            raise PersistenceFailureError()
+        pipeline = self._pipeline_for_run(run)
+        self._draft(snapshot, run.run_id, pipeline)
         try:
             content = self._artifacts.read_docx(
                 artifact_id=artifact_id,
@@ -496,9 +546,34 @@ def build_application_services(
     exporter: DocumentExporter,
     artifacts: ArtifactStore,
     *,
+    legacy_provider: DraftProvider | None = None,
+    legacy_claims: ClaimService | None = None,
+    legacy_exporter: DocumentExporter | None = None,
     clock: Clock = _utc_now,
     uuid_factory: UuidFactory = uuid4,
 ) -> ApplicationServices:
+    legacy_parts = (legacy_provider, legacy_claims, legacy_exporter)
+    if any(part is None for part in legacy_parts) and any(
+        part is not None for part in legacy_parts
+    ):
+        raise ValueError("Legacy generation provider, claims and exporter must be paired.")
+    current_pipeline = GenerationPipeline(
+        version_manifest=CURRENT_GENERATION_VERSION_MANIFEST,
+        provider=provider,
+        claims=claims,
+        exporter=exporter,
+    )
+    legacy_pipeline = (
+        GenerationPipeline(
+            version_manifest=LEGACY_GENERATION_VERSION_MANIFEST,
+            provider=legacy_provider,
+            claims=legacy_claims,
+            exporter=legacy_exporter,
+        )
+        if legacy_provider is not None and legacy_claims is not None and legacy_exporter is not None
+        else None
+    )
+    profiles = GenerationProfileRegistry(current_pipeline, legacy_pipeline)
     return ApplicationServices(
         cases=CaseApplicationService(
             uow_factory,
@@ -509,9 +584,7 @@ def build_application_services(
         generations=GenerationApplicationService(
             uow_factory,
             chemistry,
-            provider,
-            claims,
-            exporter,
+            profiles,
             artifacts,
             clock=clock,
             uuid_factory=uuid_factory,

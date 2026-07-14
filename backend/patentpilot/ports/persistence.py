@@ -17,6 +17,7 @@ from patentpilot.domain.enums import (
     Strategy,
 )
 from patentpilot.domain.findings import ValidationFinding
+from patentpilot.domain.generation_versions import GenerationVersionManifest
 from patentpilot.domain.inputs import InputSnapshot
 
 
@@ -81,9 +82,23 @@ class GenerationRunRecord:
     snapshot_id: UUID
     case_version: int
     provider: ProviderKind
+    provider_version: str
+    draft_template_version: str
+    claim_template_version: str
+    output_schema_version: str
     status: RunStatus
     created_at: datetime
     updated_at: datetime
+
+    @property
+    def version_manifest(self) -> GenerationVersionManifest:
+        return GenerationVersionManifest(
+            provider=self.provider,
+            provider_version=self.provider_version,
+            draft_template_version=self.draft_template_version,
+            claim_template_version=self.claim_template_version,
+            output_schema_version=self.output_schema_version,
+        )
 
 
 @dataclass(frozen=True, slots=True)

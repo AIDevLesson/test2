@@ -6,11 +6,18 @@ from uuid import UUID, uuid4
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from patentpilot.application.generation_profiles import (
+    GenerationPipeline,
+    GenerationProfileRegistry,
+)
 from patentpilot.application.services import ApplicationServices
 from patentpilot.domain import DraftBundle, InputFieldReference, InputSnapshot, RunStatus
+from patentpilot.domain.generation_versions import CURRENT_GENERATION_VERSION_MANIFEST
 
 
 class ExplodingDraftProvider:
+    version_manifest = CURRENT_GENERATION_VERSION_MANIFEST
+
     def generate(self, snapshot: InputSnapshot, *, run_id: UUID) -> DraftBundle:
         del snapshot, run_id
         raise RuntimeError("synthetic internal provider failure")
@@ -209,7 +216,19 @@ def test_unexpected_provider_failure_closes_the_pending_run(
     case_id = created.json()["case"]["case_id"]
     services = cast(FastAPI, client.app).state.application_services
     assert isinstance(services, ApplicationServices)
-    monkeypatch.setattr(services.generations, "_provider", ExplodingDraftProvider())
+    current = services.generations._profiles.current
+    monkeypatch.setattr(
+        services.generations,
+        "_profiles",
+        GenerationProfileRegistry(
+            GenerationPipeline(
+                version_manifest=current.version_manifest,
+                provider=ExplodingDraftProvider(),
+                claims=current.claims,
+                exporter=current.exporter,
+            )
+        ),
+    )
 
     response = client.post(
         f"/api/v1/cases/{case_id}/generations",

@@ -22,6 +22,7 @@ from patentpilot.application.errors import (
     GenerationExecutionError,
     GenerationNotReadyError,
     GenerationRunNotFoundError,
+    GenerationVersionUnsupportedError,
 )
 
 _APPLICATION_STATUS = {
@@ -32,6 +33,7 @@ _APPLICATION_STATUS = {
     GenerationAlreadyPendingError: 409,
     GenerationNotReadyError: 409,
     GenerationExecutionError: 409,
+    GenerationVersionUnsupportedError: 409,
 }
 
 _HTTP_MESSAGES = {

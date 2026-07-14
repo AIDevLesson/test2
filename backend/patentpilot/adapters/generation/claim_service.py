@@ -36,10 +36,14 @@ from patentpilot.domain.drafts import (
     CLAIM_TEMPLATE_FRAGMENT_BY_INVENTION_TYPE,
     TEMPLATE_FRAGMENT_TEXT,
 )
+from patentpilot.domain.generation_versions import (
+    CLAIM_TEMPLATE_VERSION_V2,
+    CURRENT_GENERATION_VERSION_MANIFEST,
+)
 from patentpilot.domain.rules import StructureAssessmentResolver
 from patentpilot.ports.generation import DraftInputNotReadyError, UnsafeDraftError
 
-CLAIM_TEMPLATE_VERSION = "conservative-claim-v2"
+CLAIM_TEMPLATE_VERSION = CLAIM_TEMPLATE_VERSION_V2
 
 
 def _id(snapshot: InputSnapshot, run_id: UUID, role: str) -> UUID:
@@ -109,6 +113,8 @@ def _normalized_limitation(text: str) -> str:
 
 
 class ConservativeClaimService:
+    version_manifest = CURRENT_GENERATION_VERSION_MANIFEST
+
     def populate(
         self,
         snapshot: InputSnapshot,

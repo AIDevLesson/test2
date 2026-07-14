@@ -45,6 +45,7 @@
 | DEC-025 | Accepted | 단계별 입력 폼은 각 입력의 목적, 초안 생성 필수성, 작성 방법, 안전한 예시와 금지 입력을 명료한 한국어로 표시한다. 생성 전 검토에서는 backend blocker와 비차단 초안 품질 위험을 분리해 field별 수정 위치를 제시하고, adversarial UX 검토로 데이터 유실·조건부 필수성·기밀성·수치 오인을 점검한다. | FR-001~FR-008, FR-101, FR-102, FR-105, NFR-005~NFR-007, DEC-024 | 사용자 2026-07-14의 red-team 개선 및 입력란 명료화 요청. 기존 schema, 보안과 anti-fabrication 정책은 유지한다. |
 | DEC-026 | Accepted | mock 명세서는 versioned neutral formatting fragment와 JSON decoding 후 정규화하지 않은 Unicode code-point exact user clause만 조합한다. 해결수단 절은 아이디어·해결수단·특징·제공 구조를 source별로 구분하고, 기대 효과·실제 측정값·실제 수행 절차를 서로 구분한다. 청구항 산출은 발명 유형별 `법률 문장화 전 근거 골격`으로 표시하며 출원용 청구항 문장으로 표현하지 않는다. 모든 실질 한정은 exact current input support와 명세서 support를 가져야 한다. | DEC-004, DEC-014~DEC-016, DEC-019, DEC-024, DEC-025 | 승인된 M7 품질 범위 안의 표현·근거 추적·오인 방지 결정이다. HTTP raw byte 동일성을 뜻하지 않는다. 선택 SMILES의 유형별 claim 배치는 APG-003 승인 대상이며 이 결정에 포함하지 않는다. |
 | DEC-027 | Accepted | `new_compound`·`substituent_scope`의 검증된 `/representative_smiles` source는 독립항 근거 골격에 정확히 1회 한정으로 포함한다. `composition`·`performance_improvement`에서는 exact 선택 구조와 current source를 비청구항 명세서에, 구조 이미지를 DOCX에 포함하되 `/representative_smiles` role/reference는 claim limitation, claim·claim-block provenance와 claim assertion에 0건이어야 한다. 동일 문자열의 `/solution` 등 별도 source path는 독립적으로 claim support가 될 수 있다. | FR-102, FR-303~FR-305, FR-402, FR-408, DEC-024, DEC-026, APG-003 | 사용자 2026-07-14 APG-003 선택지 1 승인. 대표 예시 구조를 조성물·성능 개선 발명의 필수 구성으로 임의 추정하지 않는다. |
+| DEC-028 | Accepted | generation run은 provider kind/version, draft template version, claim template version과 output schema version의 exact manifest를 불변 저장한다. 기존 row는 v1으로 비파괴 backfill하고 DB·repository의 모든 신규 run은 v2만 생성한다. Registry는 manifest뿐 아니라 provider·claim·exporter의 선언 profile까지 exact 일치시킨다. GET·export·download는 저장 manifest로만 재구성하며 unknown·mixed tuple은 fallback 없이 차단한다. v1은 historical 형식을 바꾸지 않되 명세서 support, anti-fabrication과 DEC-027 등 현재 terminal safety를 통과해야 한다. 불일치 legacy run과 기존 artifact는 삭제·재작성하지 않지만 접근·재수출과 상태 변경을 차단한다. | NFR-002, NFR-007, NFR-012, DEC-007, DEC-016, DEC-027, IT-DB-004, IT-GEN-001, IT-DOCX-009 | TASK-012 이전 run의 의미가 현재 template으로 조용히 바뀌는 문제를 막는 기술·안전 결정이다. 과거 안전정책 위반 결과의 재열람·재수출은 승인하지 않는다. |
 
 ## 3. MVP 범위
 
@@ -187,3 +188,4 @@
 | 2026-07-12 | P2 승인과 실행 계약을 기준으로 최초 작성 | Codex |
 | 2026-07-14 | DEC-025·DEC-026과 APG-003 승인 대기 정책 및 실제 통합 generation 차단 계약 추가 | Codex |
 | 2026-07-14 | APG-003 선택지 1 승인과 source-path 기반 claim 배치 정책을 DEC-027로 기록 | Codex |
+| 2026-07-14 | generation exact manifest, v1 backfill·v2 신규 생성과 unsafe legacy fail-closed를 DEC-028로 기록 | Codex |

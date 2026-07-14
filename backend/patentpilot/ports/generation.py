@@ -6,6 +6,7 @@ from typing import Protocol
 from uuid import UUID
 
 from patentpilot.domain import DraftBundle, InputSnapshot, ValidStructureAssessment
+from patentpilot.domain.generation_versions import GenerationVersionManifest
 from patentpilot.domain.rules import StructureAssessmentResolver
 
 
@@ -25,10 +26,14 @@ class UnsafeDraftError(DraftGenerationError):
 
 
 class DraftProvider(Protocol):
+    version_manifest: GenerationVersionManifest
+
     def generate(self, snapshot: InputSnapshot, *, run_id: UUID) -> DraftBundle: ...
 
 
 class ClaimService(Protocol):
+    version_manifest: GenerationVersionManifest
+
     def populate(
         self,
         snapshot: InputSnapshot,

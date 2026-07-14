@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from threading import Barrier
@@ -16,6 +17,10 @@ from patentpilot.adapters.persistence.models import (
 )
 from patentpilot.domain.enums import CaseStatus, ProviderKind, RunStatus
 from patentpilot.domain.findings import blocking_finding
+from patentpilot.domain.generation_versions import (
+    CURRENT_GENERATION_VERSION_MANIFEST,
+    LEGACY_GENERATION_VERSION_MANIFEST,
+)
 from patentpilot.ports.persistence import (
     ArtifactKind,
     ArtifactMetadataRecord,
@@ -50,6 +55,10 @@ def _pending_run(
         snapshot_id=snapshot_id,
         case_version=case_version,
         provider=ProviderKind.MOCK,
+        provider_version=CURRENT_GENERATION_VERSION_MANIFEST.provider_version,
+        draft_template_version=CURRENT_GENERATION_VERSION_MANIFEST.draft_template_version,
+        claim_template_version=CURRENT_GENERATION_VERSION_MANIFEST.claim_template_version,
+        output_schema_version=CURRENT_GENERATION_VERSION_MANIFEST.output_schema_version,
         status=RunStatus.PENDING,
         created_at=now,
         updated_at=now,
@@ -306,6 +315,189 @@ def test_pending_run_requires_current_case_version_and_is_unique(
                 _pending_run(snapshot.snapshot_id, snapshot.case_id, 2, now),
                 expected_case_version=2,
             )
+
+
+def test_new_pending_run_persists_exact_current_version_manifest(
+    persistence_harness: PersistenceHarness,
+) -> None:
+    snapshot = synthetic_snapshot()
+    run = _pending_run(
+        snapshot.snapshot_id,
+        snapshot.case_id,
+        snapshot.case_version,
+        snapshot.created_at + timedelta(seconds=1),
+    )
+    with persistence_harness.factory() as unit_of_work:
+        unit_of_work.cases.create(snapshot, status=CaseStatus.READY, now=snapshot.created_at)
+        stored = unit_of_work.runs.create_pending(run, expected_case_version=1)
+        unit_of_work.commit()
+
+    assert stored.version_manifest == CURRENT_GENERATION_VERSION_MANIFEST
+    with persistence_harness.engine.connect() as connection:
+        row = connection.execute(
+            text(
+                "SELECT provider, provider_version, draft_template_version, "
+                "claim_template_version, output_schema_version "
+                "FROM generation_runs WHERE id = :id"
+            ),
+            {"id": str(run.run_id)},
+        ).one()
+    assert tuple(row) == (
+        "mock",
+        "mock-provider-v2",
+        "grounded-mock-v2",
+        "conservative-claim-v2",
+        "draft-v1",
+    )
+
+
+@pytest.mark.parametrize("manifest_kind", ["legacy", "mixed"])
+def test_new_pending_run_rejects_noncurrent_or_mixed_version_manifest(
+    persistence_harness: PersistenceHarness,
+    manifest_kind: str,
+) -> None:
+    snapshot = synthetic_snapshot()
+    current = _pending_run(
+        snapshot.snapshot_id,
+        snapshot.case_id,
+        snapshot.case_version,
+        snapshot.created_at + timedelta(seconds=1),
+    )
+    if manifest_kind == "legacy":
+        rejected = replace(
+            current,
+            provider_version=LEGACY_GENERATION_VERSION_MANIFEST.provider_version,
+            draft_template_version=LEGACY_GENERATION_VERSION_MANIFEST.draft_template_version,
+            claim_template_version=LEGACY_GENERATION_VERSION_MANIFEST.claim_template_version,
+            output_schema_version=LEGACY_GENERATION_VERSION_MANIFEST.output_schema_version,
+        )
+    else:
+        rejected = replace(
+            current,
+            draft_template_version=LEGACY_GENERATION_VERSION_MANIFEST.draft_template_version,
+        )
+
+    with pytest.raises(PersistenceIntegrityError):
+        with persistence_harness.factory() as unit_of_work:
+            unit_of_work.cases.create(snapshot, status=CaseStatus.READY, now=snapshot.created_at)
+            unit_of_work.runs.create_pending(rejected, expected_case_version=1)
+            unit_of_work.commit()
+    assert _row_count(persistence_harness, GenerationRunRow) == 0
+
+
+def test_database_rejects_legacy_mixed_or_implicit_insert_and_manifest_mutation(
+    persistence_harness: PersistenceHarness,
+) -> None:
+    snapshot = synthetic_snapshot()
+    run = _pending_run(
+        snapshot.snapshot_id,
+        snapshot.case_id,
+        snapshot.case_version,
+        snapshot.created_at + timedelta(seconds=1),
+    )
+    with persistence_harness.factory() as unit_of_work:
+        unit_of_work.cases.create(snapshot, status=CaseStatus.READY, now=snapshot.created_at)
+        unit_of_work.runs.create_pending(run, expected_case_version=1)
+        unit_of_work.commit()
+
+    with pytest.raises(DatabaseError, match="invalid_generation_version_manifest"):
+        with persistence_harness.engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO generation_runs "
+                    "(id, case_id, snapshot_id, case_version, provider, provider_version, "
+                    "draft_template_version, claim_template_version, output_schema_version, "
+                    "status, created_at_utc, updated_at_utc) "
+                    "SELECT :new_id, case_id, snapshot_id, case_version, provider, "
+                    "'mock-provider-v2', 'grounded-mock-v1', 'conservative-claim-v2', "
+                    "'draft-v1', 'generated', created_at_utc, updated_at_utc "
+                    "FROM generation_runs WHERE id = :id"
+                ),
+                {"new_id": str(uuid4()), "id": str(run.run_id)},
+            )
+
+    with pytest.raises(DatabaseError, match="invalid_generation_version_manifest"):
+        with persistence_harness.engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO generation_runs "
+                    "(id, case_id, snapshot_id, case_version, provider, provider_version, "
+                    "draft_template_version, claim_template_version, output_schema_version, "
+                    "status, created_at_utc, updated_at_utc) "
+                    "SELECT :new_id, case_id, snapshot_id, case_version, provider, "
+                    "'mock-provider-v1', 'grounded-mock-v1', 'conservative-claim-v1', "
+                    "'draft-v1', 'generated', created_at_utc, updated_at_utc "
+                    "FROM generation_runs WHERE id = :id"
+                ),
+                {"new_id": str(uuid4()), "id": str(run.run_id)},
+            )
+
+    with pytest.raises(DatabaseError, match="invalid_generation_version_manifest"):
+        with persistence_harness.engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO generation_runs "
+                    "(id, case_id, snapshot_id, case_version, provider, status, "
+                    "created_at_utc, updated_at_utc) "
+                    "SELECT :new_id, case_id, snapshot_id, case_version, provider, "
+                    "'generated', created_at_utc, updated_at_utc "
+                    "FROM generation_runs WHERE id = :id"
+                ),
+                {"new_id": str(uuid4()), "id": str(run.run_id)},
+            )
+
+    with pytest.raises(DatabaseError, match="immutable_generation_versions"):
+        with persistence_harness.engine.begin() as connection:
+            connection.execute(
+                text(
+                    "UPDATE generation_runs SET provider_version = 'mock-provider-v1' "
+                    "WHERE id = :id"
+                ),
+                {"id": str(run.run_id)},
+            )
+
+    with pytest.raises(DatabaseError, match="immutable_generation_provider"):
+        with persistence_harness.engine.begin() as connection:
+            connection.execute(
+                text("UPDATE generation_runs SET provider = 'other' WHERE id = :id"),
+                {"id": str(run.run_id)},
+            )
+
+    with persistence_harness.factory() as unit_of_work:
+        stored = unit_of_work.runs.get(run.run_id)
+    assert stored is not None
+    assert stored.version_manifest == CURRENT_GENERATION_VERSION_MANIFEST
+
+
+def test_repository_fails_closed_when_stored_version_manifest_is_corrupted(
+    persistence_harness: PersistenceHarness,
+) -> None:
+    snapshot = synthetic_snapshot()
+    run = _pending_run(
+        snapshot.snapshot_id,
+        snapshot.case_id,
+        snapshot.case_version,
+        snapshot.created_at + timedelta(seconds=1),
+    )
+    with persistence_harness.factory() as unit_of_work:
+        unit_of_work.cases.create(snapshot, status=CaseStatus.READY, now=snapshot.created_at)
+        unit_of_work.runs.create_pending(run, expected_case_version=1)
+        unit_of_work.commit()
+
+    # Simulate corruption below the repository and database guard boundary.
+    with persistence_harness.engine.begin() as connection:
+        connection.execute(text("DROP TRIGGER trg_generation_runs_versions_immutable"))
+        connection.execute(
+            text(
+                "UPDATE generation_runs SET claim_template_version = 'unsupported-v999' "
+                "WHERE id = :id"
+            ),
+            {"id": str(run.run_id)},
+        )
+
+    with pytest.raises(PersistenceIntegrityError):
+        with persistence_harness.factory() as unit_of_work:
+            unit_of_work.runs.get(run.run_id)
 
 
 def test_repository_fails_closed_when_case_projection_is_tampered(

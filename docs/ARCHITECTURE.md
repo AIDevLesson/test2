@@ -3,7 +3,7 @@
 - 문서 상태: Active
 - 최초 작성일: 2026-07-12
 - 최종 수정일: 2026-07-14
-- 관련 결정: DEC-001~DEC-027
+- 관련 결정: DEC-001~DEC-028
 - 관련 요구사항: MVP로 분류된 FR, NFR, EX, SC, AC 전체
 - 보안 기준: `docs/SECURITY.md`
 
@@ -36,6 +36,7 @@ PatentPilot MVP는 대한민국용 한국어 특허 초안을 로컬에서 생�
 | ARCH-010 | Accepted | 로그인, 업로드, 외부 AI·검색, 신규 구조 자동 생성, 자동 제출과 배포는 MVP 경계 밖이다. |
 | ARCH-011 | Accepted | Ketcher는 승인된 `ketcher-standalone`의 `StandaloneStructServiceProvider`로 외부 Indigo 없이 로컬 실행한다. |
 | ARCH-012 | Accepted | `/representative_smiles` source path의 claim 역할은 발명 유형에서 결정론적으로 파생한다. 신규 화합물·치환기 범위는 `claim_limitation`, 조성물·성능 개선의 선택 구조는 `specification_only`이며 후자의 source role/reference는 claim graph에 연결하지 않는다. 동일 문자열의 다른 source path는 별도로 판정한다. |
+| ARCH-013 | Accepted | generation run의 exact version manifest를 persistence 경계에서 불변 저장하고, application의 명시적 profile registry가 전체 tuple 및 provider·claim·exporter의 선언 profile을 함께 검증한다. v1은 historical reconstruction 전용, v2는 신규 생성 전용이며 unknown·mixed·cross-wired profile과 현재 terminal safety 불일치 legacy 결과는 fail-closed한다. 기존 artifact도 반환·download 전에 같은 profile과 safety를 재검증하되 bytes·hash·metadata는 수정하지 않는다. |
 
 ## 3. 시스템 컨텍스트
 
@@ -194,7 +195,7 @@ RunStatus:
 | `InventionCase` | UUID, title, jurisdiction=`KR`, language=`ko`, strategy, version, status, timestamps | 관할·언어·전략은 MVP enum 밖 값을 허용하지 않음 |
 | `InputSnapshot` | case ID, schema version, immutable input JSON, created time | 생성 이후 수정하지 않음 |
 | `StructureRecord` | source field, original SMILES, canonical SMILES, validation state, image path/hash, support references, 발명 유형에서 파생한 역할 | 사용자 source와 RDKit 성공 없이는 valid가 아님. `/representative_smiles`의 `claim_limitation` 역할은 독립항 1에 정확히 한 번 연결한다. `specification_only` 역할은 exact current source가 비청구항 명세서에, 구조 이미지가 DOCX에 존재하되 같은 source path의 claim graph 연결이 없어야 함 |
-| `GenerationRun` | snapshot ID, provider=`mock`, template version, output schema version, status, error code | validated 전 export 금지 |
+| `GenerationRun` | snapshot ID, provider=`mock`, provider version, draft template version, claim template version, output schema version, status, error code | exact v1/v2 manifest만 허용, 신규 insert는 v2 전용, provider와 네 version field는 생성 후 불변, validated 전 export 금지 |
 | `DraftBlock` | section type, sequence, content, provenance, source references | 필수 절은 정확히 한 번 존재 |
 | `ClaimDraft` | number, kind, parent number, text, limitations, support graph, provenance, disposition | 종속항 parent는 앞선 유효 청구항, 각 핵심 한정의 support가 동일 사건 immutable input/source까지 전이적으로 도달 |
 | `TechnicalAssertion` | assertion text/span, assertion kind, provenance, source references | 메커니즘·성능·인과·법률 사실은 사용자 입력 또는 검증 source 없이는 허용하지 않음 |
@@ -300,7 +301,7 @@ artifact filename은 서버 생성 UUID를 사용한다. 임시·최종 경로�
 - drop, truncate, reset, 데이터 재작성은 승인 게이트다.
 - SQLite application-level encryption은 MVP에서 보장하지 않는다.
 - 생성 DOCX와 구조 PNG는 DB blob이 아닌 통제된 로컬 경로에 저장하고 hash·metadata만 DB에 기록한다.
-- draft JSON은 별도 중복 저장하지 않고 immutable input snapshot과 고정된 mock/template/run ID에서 결정론적으로 재구성한다.
+- draft JSON은 별도 중복 저장하지 않고 immutable input snapshot, run ID와 저장된 provider kind/version·draft template·claim template·output schema의 exact manifest에서 결정론적으로 재구성한다. Manifest와 실제 provider·claim·exporter profile이 하나라도 다르면 재구성하지 않는다.
 
 ## 13. Error와 재시도
 
@@ -362,3 +363,4 @@ artifact filename은 서버 생성 UUID를 사용한다. 임시·최종 경로�
 |---|---|---|
 | 2026-07-12 | mock-only local modular monolith 설계 최초 작성 | Codex |
 | 2026-07-14 | DEC-027의 발명 유형별 `claim_limitation`·`specification_only` 구조 역할과 검증 불변식 반영 | Codex |
+| 2026-07-14 | DEC-028의 exact generation manifest, v1/v2 profile registry와 unsafe legacy fail-closed 반영 | Codex |
