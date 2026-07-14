@@ -24,6 +24,15 @@ SAFE_MESSAGES = {
     "unsupported_substantive_assertion": "입력 근거가 없는 실질 기술 또는 법률 주장이 감지되었습니다.",
     "validation_capacity_exceeded": "안전하게 검증할 수 있는 입력 복잡도 한도를 초과했습니다.",
     "claim_support_invalid": "청구항 한정의 입력 근거 또는 종속관계를 확인할 수 없습니다.",
+    "generation_capacity_exceeded": (
+        "입력량이 현재 초안 생성·검증 한도를 초과했습니다. 해당 입력을 나누거나 줄여 주세요."
+    ),
+    "uncertain_procedure_not_allowed": (
+        "실제 수행이 확인되지 않은 계획·가능성 합성 절차는 실시예로 생성할 수 없습니다."
+    ),
+    "completed_result_in_expected_effect": (
+        "완료된 실험·측정 결과는 예상 효과 입력에 둘 수 없습니다."
+    ),
 }
 
 

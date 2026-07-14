@@ -357,6 +357,9 @@ class GenerationApplicationService:
         except (GenerationNotReadyError, GenerationExecutionError):
             self._transition(run.run_id, RunStatus.PENDING, RunStatus.VALIDATION_FAILED)
             raise
+        except Exception:
+            self._transition(run.run_id, RunStatus.PENDING, RunStatus.VALIDATION_FAILED)
+            raise GenerationExecutionError() from None
         self._transition(run.run_id, RunStatus.PENDING, RunStatus.GENERATED)
         validated = self._transition(run.run_id, RunStatus.GENERATED, RunStatus.VALIDATED)
         return GenerationView(run=validated, draft=draft)

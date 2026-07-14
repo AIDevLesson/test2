@@ -62,6 +62,12 @@ describe("guided invention form rules", () => {
     expect(
       fieldMetadataFromPath("/inputs/representative_smiles"),
     ).toMatchObject({ label: "대표 구조 SMILES", step: 2 });
+    expect(
+      fieldMetadataFromPath("/inputs/inventive_features")?.description,
+    ).toContain("29개까지");
+    expect(
+      fieldMetadataFromPath("/inputs/representative_smiles")?.description,
+    ).toContain("청구항 근거 골격에서는 제외");
     expect(fieldMetadataFromPath("/unknown")).toBeUndefined();
   });
 

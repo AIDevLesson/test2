@@ -19,16 +19,27 @@ from patentpilot.domain import (
     Provenance,
     ProvenanceStatus,
     TechnicalAssertion,
+    TemplateFragmentId,
     ValidStructureAssessment,
+    grounded_assertion_kinds,
+    split_grounded_clauses,
     validate_anti_fabrication,
     validate_claim_support,
     validate_generation_readiness,
 )
+from patentpilot.domain.base import (
+    MAX_ASSERTIONS_PER_BLOCK,
+    MAX_INVENTIVE_FEATURES_FOR_CLAIM_DRAFT,
+)
+from patentpilot.domain.drafts import (
+    CLAIM_STRUCTURE_LIMITATION_TYPES,
+    CLAIM_TEMPLATE_FRAGMENT_BY_INVENTION_TYPE,
+    TEMPLATE_FRAGMENT_TEXT,
+)
 from patentpilot.domain.rules import StructureAssessmentResolver
 from patentpilot.ports.generation import DraftInputNotReadyError, UnsafeDraftError
 
-CLAIM_TEMPLATE_VERSION = "conservative-claim-v1"
-MAX_DEPENDENT_FEATURES = 29
+CLAIM_TEMPLATE_VERSION = "conservative-claim-v2"
 
 
 def _id(snapshot: InputSnapshot, run_id: UUID, role: str) -> UUID:
@@ -78,18 +89,23 @@ def _limitation(
     )
 
 
-def _exact_clauses(text: str) -> tuple[str, ...]:
-    boundaries = tuple(re.finditer(r"[!?;\n]|(?<!\d)\.(?=\s|$)", text))
-    clauses: list[str] = []
-    start = 0
-    for boundary in (*boundaries, None):
-        end = len(text) if boundary is None else boundary.start()
-        clause = text[start:end].strip()
-        if clause:
-            clauses.append(clause)
-        if boundary is not None:
-            start = boundary.end()
-    return tuple(clauses)
+def _formatting_assertion(
+    snapshot: InputSnapshot,
+    run_id: UUID,
+    *,
+    fragment_id: TemplateFragmentId,
+) -> TechnicalAssertion:
+    return TechnicalAssertion(
+        assertion_id=_id(snapshot, run_id, f"claim-format:{fragment_id.value}"),
+        kind=AssertionKind.FORMATTING,
+        text=TEMPLATE_FRAGMENT_TEXT[fragment_id],
+        provenance=Provenance(status=ProvenanceStatus.MODEL_SUGGESTED),
+        template_fragment_id=fragment_id,
+    )
+
+
+def _normalized_limitation(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip().casefold()
 
 
 class ConservativeClaimService:
@@ -118,7 +134,11 @@ class ConservativeClaimService:
 
         solution = snapshot.inputs.solution.value
         features = snapshot.inputs.inventive_features.value or ()
-        if solution is None or not features or len(features) > MAX_DEPENDENT_FEATURES:
+        if (
+            solution is None
+            or not features
+            or len(features) > MAX_INVENTIVE_FEATURES_FOR_CLAIM_DRAFT
+        ):
             raise DraftInputNotReadyError()
 
         solution_reference = _field_reference(snapshot, "solution")
@@ -132,7 +152,17 @@ class ConservativeClaimService:
             )
         ]
         smiles = snapshot.inputs.representative_smiles.value
-        if smiles is not None:
+        include_structure_limitation = (
+            smiles is not None and bundle.invention_type in CLAIM_STRUCTURE_LIMITATION_TYPES
+        )
+        scope_text = (
+            solution,
+            *features,
+            *((smiles,) if include_structure_limitation else ()),
+        )
+        if len({_normalized_limitation(item) for item in scope_text}) != len(scope_text):
+            raise DraftInputNotReadyError()
+        if include_structure_limitation and smiles is not None:
             independent_limitations.append(
                 _limitation(
                     snapshot,
@@ -142,7 +172,13 @@ class ConservativeClaimService:
                     reference=_field_reference(snapshot, "representative_smiles"),
                 )
             )
-        independent_text = "; ".join(limitation.text for limitation in independent_limitations)
+        claim_fragment_id = CLAIM_TEMPLATE_FRAGMENT_BY_INVENTION_TYPE[bundle.invention_type]
+        independent_text = "\n".join(
+            (
+                TEMPLATE_FRAGMENT_TEXT[claim_fragment_id],
+                *(limitation.text for limitation in independent_limitations),
+            )
+        )
         review_provenance = Provenance(
             status=ProvenanceStatus.NEEDS_REVIEW,
             source_references=tuple(
@@ -200,21 +236,32 @@ class ConservativeClaimService:
             for reference in limitation.support_references
         )
         limitations = tuple(limitation for claim in claims for limitation in claim.limitations)
-        assertions = tuple(
-            TechnicalAssertion(
-                assertion_id=_id(
-                    snapshot,
-                    bundle.run_id,
-                    f"claim-assertion:{limitation_index}:{clause_index}",
-                ),
-                kind=AssertionKind.MECHANISM,
-                text=clause,
-                provenance=limitation.provenance,
-            )
-            for limitation_index, limitation in enumerate(limitations)
-            for clause_index, clause in enumerate(_exact_clauses(limitation.text))
+        assertions = (
+            _formatting_assertion(
+                snapshot,
+                bundle.run_id,
+                fragment_id=claim_fragment_id,
+            ),
+            *(
+                TechnicalAssertion(
+                    assertion_id=_id(
+                        snapshot,
+                        bundle.run_id,
+                        "claim-assertion:"
+                        f"{limitation_index}:{clause_index}:{kind_index}:{kind.value}",
+                    ),
+                    kind=kind,
+                    text=clause,
+                    provenance=limitation.provenance,
+                )
+                for limitation_index, limitation in enumerate(limitations)
+                for clause_index, clause in enumerate(split_grounded_clauses(limitation.text))
+                for kind_index, kind in enumerate(grounded_assertion_kinds(clause))
+            ),
         )
-        claims_content = "\n".join(claim.text for claim in claims)
+        if len(assertions) > MAX_ASSERTIONS_PER_BLOCK:
+            raise DraftInputNotReadyError()
+        claims_content = "\n\n".join(claim.text for claim in claims)
         claims_block = DraftBlock(
             block_id=bundle.blocks[-1].block_id,
             case_id=snapshot.case_id,

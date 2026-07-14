@@ -120,10 +120,11 @@ export const FIELD_META: Record<GuidedFieldKey, FieldMetadata> = {
     label: "핵심 발명 특징",
     requirement: "one_or_more",
     description:
-      "종속항에 남기고 싶은 추가 구성 또는 관계를 한 줄에 하나씩 작성하세요. 각 줄은 하나의 독립된 사실이어야 합니다.",
+      "종속항 근거로 남기고 싶은 추가 구성 또는 관계를 한 줄에 하나씩 작성하세요. 사건에는 100개까지 저장할 수 있지만 현재 청구항 근거 골격 생성은 29개까지 가능합니다.",
     example:
       "제1 호스트가 정공 수송 특성을 갖고 제2 호스트가 전자 수송 특성을 갖는 것",
-    caution: "‘성능이 우수함’처럼 근거가 필요한 효과만 적지 마세요.",
+    caution:
+      "각 줄은 하나의 독립된 사실로 작성하고 ‘성능이 우수함’처럼 근거가 필요한 효과만 적지 마세요.",
   },
   representative_smiles: {
     key: "representative_smiles",
@@ -132,7 +133,7 @@ export const FIELD_META: Record<GuidedFieldKey, FieldMetadata> = {
     label: "대표 구조 SMILES",
     requirement: "conditional",
     description:
-      "사용자가 제공하는 대표 분자구조를 SMILES로 입력하세요. 신규 화합물·치환기 범위에서는 로컬 구조 검증 통과가 초안 생성에 필요합니다.",
+      "사용자가 제공하는 대표 분자구조를 SMILES로 입력하세요. 신규 화합물·치환기 범위에서는 검증된 구조가 독립항 근거 골격에 포함됩니다. 조성물·성능 개선에서는 명세서의 제공 구조로만 표시되고 청구항 근거 골격에서는 제외됩니다.",
     example: "합성 검증용 예시: CCO",
     caution:
       "SMILES 파싱 성공은 합성 가능성, 안정성, OLED 성능 또는 특허성을 보장하지 않습니다.",

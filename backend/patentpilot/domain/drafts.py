@@ -48,7 +48,48 @@ TEMPLATE_FRAGMENT_TEXT = {
     TemplateFragmentId.MISSING_INPUT: MISSING_INPUT_MARKER,
     TemplateFragmentId.PRIOR_ART_NOTICE: PRIOR_ART_NOTICE,
     TemplateFragmentId.DRAFT_REVIEW_WARNING: DRAFT_REVIEW_WARNING,
+    TemplateFragmentId.TECHNICAL_FIELD_LABEL: "사용자 제공 기술분야",
+    TemplateFragmentId.BACKGROUND_LABEL: "사용자 제공 배경기술",
+    TemplateFragmentId.PROBLEM_LABEL: "사용자 제공 기술적 과제",
+    TemplateFragmentId.INVENTION_IDEA_LABEL: "사용자 제공 발명 아이디어",
+    TemplateFragmentId.SOLUTION_LABEL: "사용자 제공 해결수단",
+    TemplateFragmentId.INVENTIVE_FEATURES_LABEL: "사용자 제공 핵심 발명 특징",
+    TemplateFragmentId.REPRESENTATIVE_SMILES_LABEL: "사용자 제공 대표 구조 SMILES",
+    TemplateFragmentId.EXPECTED_EFFECTS_LABEL: "사용자 기대 효과(실제 측정 결과 아님)",
+    TemplateFragmentId.MEASURED_RESULTS_LABEL: "사용자 제공 실제 측정값",
+    TemplateFragmentId.CONFIRMED_PROCEDURE_LABEL: "사용자 제공 실시예 절차",
+    TemplateFragmentId.CLAIM_NEW_COMPOUND_SKELETON_LABEL: (
+        "독립항 근거 골격(법률 문장화 전) — 발명 유형: 신규 화합물"
+    ),
+    TemplateFragmentId.CLAIM_SUBSTITUENT_SCOPE_SKELETON_LABEL: (
+        "독립항 근거 골격(법률 문장화 전) — 발명 유형: 치환기 범위"
+    ),
+    TemplateFragmentId.CLAIM_COMPOSITION_SKELETON_LABEL: (
+        "독립항 근거 골격(법률 문장화 전) — 발명 유형: 조성물"
+    ),
+    TemplateFragmentId.CLAIM_PERFORMANCE_IMPROVEMENT_SKELETON_LABEL: (
+        "독립항 근거 골격(법률 문장화 전) — 발명 유형: 성능 개선"
+    ),
 }
+
+CLAIM_TEMPLATE_FRAGMENT_BY_INVENTION_TYPE = {
+    InventionType.NEW_COMPOUND: TemplateFragmentId.CLAIM_NEW_COMPOUND_SKELETON_LABEL,
+    InventionType.SUBSTITUENT_SCOPE: (TemplateFragmentId.CLAIM_SUBSTITUENT_SCOPE_SKELETON_LABEL),
+    InventionType.COMPOSITION: TemplateFragmentId.CLAIM_COMPOSITION_SKELETON_LABEL,
+    InventionType.PERFORMANCE_IMPROVEMENT: (
+        TemplateFragmentId.CLAIM_PERFORMANCE_IMPROVEMENT_SKELETON_LABEL
+    ),
+}
+
+# APG-003 option 1: only structure-centered invention types use the supplied
+# representative structure as an independent-claim limitation. Other types may
+# still carry the validated structure in the specification and document image.
+CLAIM_STRUCTURE_LIMITATION_TYPES = frozenset(
+    {
+        InventionType.NEW_COMPOUND,
+        InventionType.SUBSTITUENT_SCOPE,
+    }
+)
 
 SECTION_SEQUENCE = {
     DraftSection.INVENTION_TITLE: 1,

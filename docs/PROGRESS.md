@@ -1,11 +1,11 @@
 # PatentPilot Project Progress
 
-- Orchestration phase: G3 — IMPLEMENT (post-MVP change cycle)
+- Orchestration phase: G6 — CHECKPOINT (TASK-012)
 - Current milestone: M7 Post-MVP Quality Hardening
-- Active task: None
-- Task status: TASK-011 Done, TASK-012 Ready
-- Current branch: `main` after TASK-011 local fast-forward
-- Last local implementation commit: 이 문서를 포함하는 `fix: clarify invention input workflow` local task commit
+- Active task: TASK-012 — 근거 기반 명세서·청구항 품질
+- Task status: Done — 이 기록을 포함하는 local checkpoint commit
+- Current branch: `codex/task-012-grounded-draft-quality`
+- Last local implementation commit: `7eaeb24 fix: clarify invention input workflow`
 - Post-MVP baseline commit: `ceaa949 docs: record local MVP completion`
 - Goal baseline commit: `046c94c28824e8c8bc15dbdf16378664261eb8bc`
 - Last updated: 2026-07-14
@@ -51,7 +51,8 @@
 - TASK-008 docx-export — 완료, `d439e40`
 - TASK-009 security-hardening — 완료, `c2f551d`
 - TASK-010 mvp-e2e-audit — 완료, `e94445b`
-- TASK-011 input-clarity-red-team — 완료, `fix: clarify invention input workflow`
+- TASK-011 input-clarity-red-team — 완료, `7eaeb24 fix: clarify invention input workflow`
+- TASK-012 grounded-draft-quality — 완료, 이 기록을 포함하는 `feat: harden grounded patent draft quality` local task commit
 
 ## Pending tasks
 
@@ -75,8 +76,8 @@
 - [x] TASK-008 docx-export — Done, `d439e40`
 - [x] TASK-009 security-hardening — Done, `c2f551d`
 - [x] TASK-010 mvp-e2e-audit — Done, `e94445b`
-- [x] TASK-011 input-clarity-red-team — Done, `fix: clarify invention input workflow`
-- [ ] TASK-012 grounded-draft-quality — Ready
+- [x] TASK-011 input-clarity-red-team — Done, `7eaeb24`
+- [x] TASK-012 grounded-draft-quality — Done, checkpoint commit pending creation
 - [ ] TASK-013 generation-version-pinning — Planned
 
 ## Approval gates
@@ -84,7 +85,8 @@
 - Resolved 2026-07-12:
   - APG-001 → DEC-023: `ketcher-standalone` production dependency 승인
   - APG-002 → DEC-024: 최소 입력과 generation/claim/structure/export 차단 matrix 승인
-- Pending: 없음
+- Resolved 2026-07-14:
+  - APG-003 → DEC-027: 신규 화합물·치환기 범위만 독립항 구조 한정, 조성물·성능 개선의 선택 구조는 명세서·DOCX 전용
 - 계속 적용:
   - 승인되지 않은 production dependency 또는 major upgrade
   - 핵심 아키텍처 변경과 대규모 refactor
@@ -96,9 +98,39 @@
 
 ## Blockers
 
-- 없음
+- TASK-012 범위 blocker: 없음. 전체 gate와 독립 코드·문서·범위 재감사 완료.
+- 통합 게이트: TASK-012와 TASK-013의 checkpoint가 모두 검증되기 전에는 어느 결과도 local `main`에 fast-forward하지 않는다.
 
 ## Last verification
+
+- 2026-07-14 — TASK-012 final gate and independent re-audit
+  - final `scripts/check.ps1`: backend 810 passed, 1 directory-symlink 권한 skip, 2 timing deselected; branch-aware coverage 88.78%
+  - 별도 timing tests: 2 passed; frontend 50 passed, statements 86.11%, branches 88.25%, functions 86.54%, lines 87.25%
+  - Python format·Ruff·strict mypy·`pip check`, frontend Prettier·ESLint·typecheck·production build, production dependency audit, HTTP smoke: pass
+  - 선택 구조 명세서 누락 위조를 terminal validator에서 차단하고, 필수 구조 2유형 × 제거·이동·중복 3조작, API·SQLite E2E source-path와 동일 문자열 `/solution` 예외 회귀 통과
+  - 최신 문서 수정 후 `git diff --check`와 repository contract 6 tests: pass
+  - 독립 코드·문서·scope/security 최종 재감사: Critical 0, High 0, Medium 0
+  - 신규 production dependency·API schema·DB/migration·외부 egress·비밀/기밀 fixture·remote operation: 0
+
+- 2026-07-14 — APG-003 option 1 focused verification
+  - `new_compound`·`substituent_scope`: 검증된 대표 SMILES가 독립항에 정확히 1회 포함
+  - `composition`·`performance_improvement`: 선택 SMILES가 명세서·embedded DOCX media에 포함되고 claim limitation·provenance·assertion에서는 제외
+  - generator 우회 조작 bundle의 독립항 삽입·종속항 이동·누락·중복을 terminal claim validator가 `CLAIM_STRUCTURE_PLACEMENT_INVALID`로 차단
+  - 선택 구조의 trusted validation 전·invalid·ambiguous 차단과 source-path 동일 문자열 구분 회귀 추가
+  - backend focused API·domain·claim·DOCX·SQLite E2E: 101 passed; claim 재실행: 36 passed
+  - changed backend strict mypy·Ruff: pass; frontend targeted: 20 passed
+- APG-003 반영 후 첫 전체 `scripts/check.ps1` 통과 뒤 terminal invariant와 문서 계약을 보완했고, 위 final gate·독립 재감사로 TASK-012를 완료했다.
+
+- 2026-07-14 — TASK-012 non-policy implementation verification and approval-gate audit
+  - versioned neutral section/claim label과 exact Unicode user clause, 해결수단·특징·대표 구조 source 분리, 예상 효과·실측값·실제 수행 절차 분리
+  - 명시적 수행·관찰 표지가 없는 합성 경로와 계획·보류·미완료 혼합문, 확정적 법률 결론, 예상 효과 필드의 완료·비교 결과, 입력 밖 수치·특허·실험사실과 unsupported claim scope 차단
+  - assertion 예산 사전 차단, 49개 scalar·49쌍 CIE 허용과 50번째 논리 assertion field-level 차단, 예상 밖 provider 예외의 `VALIDATION_FAILED` 종결, performance 행별 exact provenance와 claim/block/specification support 일치
+  - APG-003 승인 전 `composition`·`performance_improvement`의 유효 선택 SMILES는 visible High finding, HTTP 409, run 0건으로 통합 generation·DOCX export 차단
+  - full `scripts/check.ps1`: backend 789 passed/1 Windows 권한 skip/2 timing deselected at 88.80%; timing 2 passed separately
+  - frontend 50 passed; statements 86.11%, branches 88.25%, functions 86.54%, lines 87.25%; format·lint·typecheck·production build·production audit·production smoke 통과
+  - production dependency 변경, 실제 비밀·사건 fixture·외부 전송·remote operation: 0
+  - 독립 고정 corpus 재감사: 미래·계획 합성 43/43, 완료 결과 32/32, 법률 결론 32/32 차단; 정상 완료 합성 8/8, 안전 합성 11/11, 안전 기대·검토 10/10 허용; Critical 0, High 0, Medium 0
+  - 문서 계약 재감사: 즉시 사용자 결정은 APG-003 하나. TASK-013은 추가 결정이 아니라 local main 통합 전 필수 기술 게이트
 
 - 2026-07-14 — TASK-011 final verification and independent re-review
   - 모든 입력란의 영구 label, 생성 필수성, 목적·작성법·예시·주의와 screen-reader 연결을 중앙 metadata로 일치시킴
@@ -316,8 +348,8 @@
   - Resolution: full revalidation, safe failure construction, current-source checks and locator/source identity invariants.
 - Resolved Medium: domain PNG and unexpected RDKit exception contracts were incomplete.
   - Resolution: CRC/chunk/zlib/scanline validation and internal-failure classification without raw exception leakage.
-- Open Critical: 0
-- Open High: 0
+- Open implementation findings: Critical 0, High 0
+- Open contract gates: 1 — TASK-013 generation version pinning
 
 ## Backlog
 
@@ -334,7 +366,7 @@
 - TASK-005/TASK-006 application wiring must use `RdkitChemistryService.assess` for readiness and duplicate reassessment resolvers
 - Stabilize the pre-existing TASK-002 2-second performance assertion against host load without weakening its complexity guarantee
 - Recover or expire a stale pending run after a process crash without deleting user data
-- Persist mock template/schema version on run metadata before future generation upgrades
+- TASK-013에서 mock provider/draft template/claim template/output schema version을 run metadata에 고정하고 기존 row를 v1으로 backfill
 - Reduce the Ketcher production bundle through approved code splitting
 
 ## Remote operation baseline
@@ -346,7 +378,7 @@
 
 ## Next automatic action
 
-TASK-012 grounded-draft-quality를 새 task branch에서 시작한다. 승인 게이트가 발생하지 않으면 TASK-013과 전체 red-team 재감사까지 순차 진행한다. remote push, PR, release와 deployment는 자동 범위가 아니다.
+TASK-012 전체 gate와 독립 재감사를 완료하고 checkpoint commit을 만든다. 이어서 같은 이력 위에서 TASK-013 version pinning과 v1/v2 replay를 완료한 뒤, 두 checkpoint가 모두 통과한 경우에만 local `main`을 함께 fast-forward한다. remote push, PR, release와 deployment는 자동 범위가 아니다.
 
 ## Historical G9 MVP completion — 2026-07-13
 

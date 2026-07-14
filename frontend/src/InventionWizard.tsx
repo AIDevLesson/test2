@@ -933,8 +933,8 @@ export function InventionWizard() {
                 {inputs.invention_type === null
                   ? "발명 유형을 선택하면 대표 구조의 필수 여부가 결정됩니다."
                   : structureRequired
-                    ? "현재 유형은 검증된 대표 SMILES가 초안 생성에 필요합니다. 편집기 또는 직접 입력을 사용하세요."
-                    : "현재 유형에서 구조는 선택 입력입니다. 다만 입력한 구조는 로컬 검증을 통과해야 합니다."}
+                    ? "현재 유형은 검증된 대표 SMILES가 초안 생성에 필요합니다. 검증된 구조는 독립항 근거 골격의 구조 한정으로 포함됩니다. 편집기 또는 직접 입력을 사용하세요."
+                    : "현재 유형에서 구조는 선택 입력입니다. 입력하면 로컬 검증 후 명세서의 제공 구조로만 표시되고 청구항 근거 골격에서는 제외됩니다."}
               </p>
               <div className="ketcher-section">
                 <div className="field-label-row">
@@ -1398,12 +1398,16 @@ export function InventionWizard() {
                       </article>
                     ))}
                   <article>
-                    <h4>청구항 초안</h4>
+                    <h4>청구항 초안용 근거 골격(법률 문장화 전)</h4>
+                    <p className="help">
+                      아래 항목은 사용자 입력과 명세서 지원관계를 정리한 근거
+                      골격이며, 출원용 청구항 문장이 아닙니다.
+                    </p>
                     <ol>
                       {generation.draft.claims.map((claim) => (
                         <li key={claim.number}>
                           {claim.parent_number
-                            ? `청구항 ${claim.parent_number}에 있어서, `
+                            ? `종속 근거 골격(상위 ${claim.parent_number}번 연결): `
                             : ""}
                           {claim.text}
                         </li>
@@ -1641,6 +1645,6 @@ function sectionLabel(
     solution: "과제의 해결수단",
     effects: "발명의 효과",
     examples: "실시예 초안",
-    claims: "청구항 초안",
+    claims: "청구항 초안용 근거 골격(법률 문장화 전)",
   }[section];
 }

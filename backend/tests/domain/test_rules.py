@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from decimal import Decimal
 
 import pytest
 from patentpilot.domain import (
@@ -12,12 +13,14 @@ from patentpilot.domain import (
     InputSnapshot,
     InventionType,
     NonValidStructureAssessment,
+    PerformanceMetric,
     RunStatus,
     StructureAssessmentOutcome,
     StructureAssessmentResult,
     StructureFailureCode,
     StructureInput,
     StructureValidationStatus,
+    UserPerformanceDatum,
     ValidationFinding,
     ValidStructureAssessment,
     can_transition_run,
@@ -88,6 +91,201 @@ def test_ready_composition_does_not_require_optional_fields_or_structure(
     assert readiness.findings == ()
 
 
+def test_twenty_nine_features_remain_generation_ready(
+    snapshot_factory: Callable[..., InputSnapshot],
+) -> None:
+    snapshot = snapshot_factory(
+        inventive_features=tuple(f"합성 특징 {index}" for index in range(29))
+    )
+
+    assert validate_generation_readiness(snapshot).can_generate is True
+
+
+@pytest.mark.parametrize("feature_count", [30, 46, 100])
+def test_claim_feature_capacity_is_a_field_level_readiness_blocker(
+    snapshot_factory: Callable[..., InputSnapshot],
+    feature_count: int,
+) -> None:
+    snapshot = snapshot_factory(
+        inventive_features=tuple(f"합성 특징 {index}" for index in range(feature_count))
+    )
+
+    readiness = validate_generation_readiness(snapshot)
+
+    assert readiness.can_generate is False
+    finding = next(
+        item for item in readiness.findings if item.code == "GENERATION_CAPACITY_EXCEEDED"
+    )
+    assert finding.field_path == "/inputs/inventive_features"
+    assert finding.dispositions == (Disposition.GENERATION_BLOCKED,)
+
+
+def test_multi_clause_feature_assertion_capacity_is_blocked_before_generation(
+    snapshot_factory: Callable[..., InputSnapshot],
+) -> None:
+    feature = "\n".join(f"구성 {index}" for index in range(51))
+    snapshot = snapshot_factory(inventive_features=(feature,))
+
+    readiness = validate_generation_readiness(snapshot)
+
+    assert readiness.can_generate is False
+    assert any(
+        finding.code == "GENERATION_CAPACITY_EXCEEDED"
+        and finding.field_path == "/inputs/inventive_features"
+        for finding in readiness.findings
+    )
+
+
+@pytest.mark.parametrize(
+    ("field_name", "line"),
+    [
+        ("invention_idea", "발명 아이디어 구성"),
+        ("solution", "해결 구성요소"),
+        ("expected_effects", "예상 정성 효과"),
+        ("synthesis_route", "화합물 A를 합성하였다"),
+    ],
+)
+def test_assertion_capacity_points_to_the_actual_overflow_field(
+    snapshot_factory: Callable[..., InputSnapshot],
+    field_name: str,
+    line: str,
+) -> None:
+    value = "\n".join(f"{line} {index}" for index in range(51))
+    snapshot = snapshot_factory(**{field_name: value})
+
+    readiness = validate_generation_readiness(snapshot)
+
+    assert any(
+        finding.code == "GENERATION_CAPACITY_EXCEEDED"
+        and finding.field_path == f"/inputs/{field_name}"
+        for finding in readiness.findings
+    )
+
+
+@pytest.mark.parametrize("field_name", ["technical_field", "background", "problem"])
+@pytest.mark.parametrize(("clause_count", "expected_ready"), [(49, True), (50, False)])
+def test_single_section_assertion_capacity_boundary(
+    snapshot_factory: Callable[..., InputSnapshot],
+    field_name: str,
+    clause_count: int,
+    expected_ready: bool,
+) -> None:
+    value = "\n".join(f"{field_name} 근거 문장 {index}" for index in range(clause_count))
+    snapshot = snapshot_factory(**{field_name: value})
+
+    readiness = validate_generation_readiness(snapshot)
+    matching = tuple(
+        finding
+        for finding in readiness.findings
+        if finding.code == "GENERATION_CAPACITY_EXCEEDED"
+        and finding.field_path == f"/inputs/{field_name}"
+    )
+
+    assert readiness.can_generate is expected_ready
+    if expected_ready:
+        assert matching == ()
+    else:
+        assert len(matching) == 1
+        assert matching[0].severity is FindingSeverity.HIGH
+        assert matching[0].dispositions == (Disposition.GENERATION_BLOCKED,)
+
+
+@pytest.mark.parametrize(("datum_count", "expected_ready"), [(49, True), (50, False)])
+def test_performance_assertion_capacity_boundary(
+    snapshot_factory: Callable[..., InputSnapshot],
+    datum_count: int,
+    expected_ready: bool,
+) -> None:
+    performance_data = tuple(
+        UserPerformanceDatum(
+            metric=PerformanceMetric.EFFICIENCY,
+            value=Decimal(index + 1),
+            unit="%",
+            sample_label=f"시료 {index}",
+        )
+        for index in range(datum_count)
+    )
+    snapshot = snapshot_factory(performance_data=performance_data)
+
+    readiness = validate_generation_readiness(snapshot)
+    matching = tuple(
+        finding
+        for finding in readiness.findings
+        if finding.code == "GENERATION_CAPACITY_EXCEEDED"
+        and finding.field_path == "/inputs/performance_data"
+    )
+
+    assert readiness.can_generate is expected_ready
+    if expected_ready:
+        assert matching == ()
+    else:
+        assert len(matching) == 1
+        assert matching[0].severity is FindingSeverity.HIGH
+        assert matching[0].dispositions == (Disposition.GENERATION_BLOCKED,)
+
+
+def test_fifty_cie_pairs_exceed_the_performance_assertion_capacity(
+    snapshot_factory: Callable[..., InputSnapshot],
+) -> None:
+    performance_data = tuple(
+        datum
+        for index in range(50)
+        for datum in (
+            UserPerformanceDatum(
+                metric=PerformanceMetric.COLOR_COORDINATE_X,
+                value=Decimal("0.20"),
+                unit="coordinate",
+                sample_label=f"시료 {index}",
+            ),
+            UserPerformanceDatum(
+                metric=PerformanceMetric.COLOR_COORDINATE_Y,
+                value=Decimal("0.35"),
+                unit="coordinate",
+                sample_label=f"시료 {index}",
+            ),
+        )
+    )
+    snapshot = snapshot_factory(performance_data=performance_data)
+
+    readiness = validate_generation_readiness(snapshot)
+    matching = tuple(
+        finding
+        for finding in readiness.findings
+        if finding.code == "GENERATION_CAPACITY_EXCEEDED"
+        and finding.field_path == "/inputs/performance_data"
+    )
+
+    assert readiness.can_generate is False
+    assert len(matching) == 1
+    assert matching[0].severity is FindingSeverity.HIGH
+    assert matching[0].dispositions == (Disposition.GENERATION_BLOCKED,)
+
+
+@pytest.mark.parametrize(
+    ("field_name", "value", "code"),
+    [
+        ("synthesis_route", "화합물 A를 합성할 것이다", "UNCERTAIN_PROCEDURE_NOT_ALLOWED"),
+        (
+            "expected_effects",
+            "The experiment confirmed higher efficiency",
+            "COMPLETED_RESULT_IN_EXPECTED_EFFECT",
+        ),
+    ],
+)
+def test_semantically_misplaced_input_is_a_visible_readiness_blocker(
+    snapshot_factory: Callable[..., InputSnapshot],
+    field_name: str,
+    value: str,
+    code: str,
+) -> None:
+    snapshot = snapshot_factory(**{field_name: value})
+
+    readiness = validate_generation_readiness(snapshot)
+
+    assert readiness.can_generate is False
+    assert code in {finding.code for finding in readiness.findings}
+
+
 @pytest.mark.parametrize(
     "invention_type",
     [InventionType.NEW_COMPOUND, InventionType.SUBSTITUENT_SCOPE],
@@ -125,15 +323,48 @@ def test_user_structure_requires_trusted_validation_before_generation(
 
 
 @pytest.mark.parametrize(
+    "invention_type",
+    [InventionType.COMPOSITION, InventionType.PERFORMANCE_IMPROVEMENT],
+)
+def test_optional_structure_is_ready_after_trusted_validation(
+    snapshot_factory: Callable[..., InputSnapshot],
+    invention_type: InventionType,
+) -> None:
+    snapshot = snapshot_factory(
+        invention_type=invention_type,
+        structure=StructureInput(smiles="C"),
+    )
+    assessment = make_assessment(snapshot, StructureValidationStatus.VALID)
+
+    pending = validate_generation_readiness(snapshot)
+
+    readiness = validate_generation_readiness(
+        snapshot,
+        assessment,
+        structure_assessment_resolver=lambda _snapshot: assessment,
+    )
+
+    assert {finding.code for finding in pending.findings} == {"STRUCTURE_VALIDATION_REQUIRED"}
+    assert readiness.can_generate is True
+    assert readiness.case_status is CaseStatus.READY
+    assert readiness.findings == ()
+
+
+@pytest.mark.parametrize(
     "status",
     [StructureValidationStatus.INVALID, StructureValidationStatus.AMBIGUOUS],
 )
-def test_invalid_provided_structure_blocks_every_invention_type(
+@pytest.mark.parametrize(
+    "invention_type",
+    [InventionType.COMPOSITION, InventionType.PERFORMANCE_IMPROVEMENT],
+)
+def test_invalid_optional_structure_blocks_both_optional_invention_types(
     snapshot_factory: Callable[..., InputSnapshot],
     status: StructureValidationStatus,
+    invention_type: InventionType,
 ) -> None:
     snapshot = snapshot_factory(
-        invention_type=InventionType.PERFORMANCE_IMPROVEMENT,
+        invention_type=invention_type,
         structure=StructureInput(smiles="C"),
     )
 

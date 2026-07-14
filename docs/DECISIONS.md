@@ -2,9 +2,9 @@
 
 - 문서 상태: Active
 - 최초 작성일: 2026-07-12
-- 최종 수정일: 2026-07-12
+- 최종 수정일: 2026-07-14
 - 적용 범위: 대한민국용 로컬 MVP
-- 근거: 사용자 P2 승인 및 후속 실행 승인, `AGENTS.md`, `PRD.md` v0.4, `docs/ORCHESTRATOR.md`
+- 근거: 사용자 P2 승인 및 후속 실행 승인, `AGENTS.md`, `PRD.md` v0.5, `docs/ORCHESTRATOR.md`
 
 ## 1. 기록 규칙
 
@@ -43,6 +43,8 @@
 | DEC-023 | Accepted | 로컬 Ketcher용 production dependency로 `ketcher-standalone`을 추가 승인한다. 외부 Remote Indigo service는 사용하지 않는다. | DEC-008, DEC-012, DEC-013, APG-001 | 사용자 2026-07-12 승인. 기존 승인 목록에 추가되는 후속 결정이다. |
 | DEC-024 | Accepted | case는 부분 저장을 허용한다. draft generation에는 `invention_type`, `technical_field`, `invention_idea`, `problem`, `solution`, 최소 1개 `inventive_feature`가 필요하다. 신규 화합물·치환기 발명은 유효 SMILES가 필수이고, 다른 유형도 입력한 SMILES가 invalid이면 차단한다. claim은 immutable input support가 없으면 차단하며, DOCX는 필수 block·support·적용 구조와 Critical/High 0건일 때만 export한다. 선택 정보 누락은 `[입력 필요]`로 표시할 수 있다. | U-002, U-003, APG-002 | 사용자 2026-07-12 승인. |
 | DEC-025 | Accepted | 단계별 입력 폼은 각 입력의 목적, 초안 생성 필수성, 작성 방법, 안전한 예시와 금지 입력을 명료한 한국어로 표시한다. 생성 전 검토에서는 backend blocker와 비차단 초안 품질 위험을 분리해 field별 수정 위치를 제시하고, adversarial UX 검토로 데이터 유실·조건부 필수성·기밀성·수치 오인을 점검한다. | FR-001~FR-008, FR-101, FR-102, FR-105, NFR-005~NFR-007, DEC-024 | 사용자 2026-07-14의 red-team 개선 및 입력란 명료화 요청. 기존 schema, 보안과 anti-fabrication 정책은 유지한다. |
+| DEC-026 | Accepted | mock 명세서는 versioned neutral formatting fragment와 JSON decoding 후 정규화하지 않은 Unicode code-point exact user clause만 조합한다. 해결수단 절은 아이디어·해결수단·특징·제공 구조를 source별로 구분하고, 기대 효과·실제 측정값·실제 수행 절차를 서로 구분한다. 청구항 산출은 발명 유형별 `법률 문장화 전 근거 골격`으로 표시하며 출원용 청구항 문장으로 표현하지 않는다. 모든 실질 한정은 exact current input support와 명세서 support를 가져야 한다. | DEC-004, DEC-014~DEC-016, DEC-019, DEC-024, DEC-025 | 승인된 M7 품질 범위 안의 표현·근거 추적·오인 방지 결정이다. HTTP raw byte 동일성을 뜻하지 않는다. 선택 SMILES의 유형별 claim 배치는 APG-003 승인 대상이며 이 결정에 포함하지 않는다. |
+| DEC-027 | Accepted | `new_compound`·`substituent_scope`의 검증된 `/representative_smiles` source는 독립항 근거 골격에 정확히 1회 한정으로 포함한다. `composition`·`performance_improvement`에서는 exact 선택 구조와 current source를 비청구항 명세서에, 구조 이미지를 DOCX에 포함하되 `/representative_smiles` role/reference는 claim limitation, claim·claim-block provenance와 claim assertion에 0건이어야 한다. 동일 문자열의 `/solution` 등 별도 source path는 독립적으로 claim support가 될 수 있다. | FR-102, FR-303~FR-305, FR-402, FR-408, DEC-024, DEC-026, APG-003 | 사용자 2026-07-14 APG-003 선택지 1 승인. 대표 예시 구조를 조성물·성능 개선 발명의 필수 구성으로 임의 추정하지 않는다. |
 
 ## 3. MVP 범위
 
@@ -119,7 +121,7 @@
 | OQ-008 | 파일 업로드 형식과 자료 색인 범위 | 구현하지 않음 | MVP 명시 제외 |
 | OQ-009 | ChemDraw 호환 원본 및 Word 내 직접 편집 | 일반 `.docx` 표시만 대상으로 함 | MVP에서 round-trip을 요구하지 않음 |
 
-## 7. 승인 이력
+## 7. 승인 게이트 및 이력
 
 ### APG-001 — `ketcher-standalone` production dependency
 
@@ -151,6 +153,20 @@
 - rollback: validation policy와 form required marker를 이전 schema version으로 되돌리고 저장된 input snapshot은 보존한다.
 - 결과: 위 type-conditioned matrix 승인.
 
+### APG-003 — 조성물·성능 개선 발명의 선택 SMILES 청구항 배치
+
+- 상태: Accepted — 2026-07-14, 선택지 1, DEC-027
+- 필요: DEC-024는 `composition`·`performance_improvement`의 SMILES를 선택 입력으로 승인했지만, 입력된 대표 SMILES를 독립항의 필수 한정으로 사용할지는 정하지 않았다.
+- 영향: 독립항에 포함하면 권리범위가 해당 구조로 좁아질 수 있고, 제외하면 기존 mock 동작보다 넓은 청구항이 될 수 있다. 이는 사용자 의도와 특허 초안 정확성에 실질 영향을 준다.
+- 승인 전 임시 처리 이력: 사건 저장과 로컬 구조 검증만 허용하고, `composition`·`performance_improvement` 사건에 SMILES가 입력되면 통합 generation과 DOCX export를 `generation_blocked`로 처리했다. DEC-027 적용 후 이 임시 차단은 종료한다.
+- 선택지 1 (추천): `new_compound`·`substituent_scope`에서만 대표 SMILES를 독립항 한정으로 사용한다. `composition`·`performance_improvement`의 선택 SMILES는 명세서의 제공 구조로만 표시하고, claim에는 별도 역할 입력·승인 전까지 넣지 않는다.
+- 선택지 2: 네 유형 모두 입력된 대표 SMILES를 독립항 한정으로 사용한다.
+- 선택지 3: `composition`·`performance_improvement`의 선택 SMILES를 종속항 한정으로만 사용한다. 이 선택은 종속항 생성 규칙과 역할 입력 정책을 함께 승인해야 한다.
+- 추천 이유: DEC-024의 조건부 필수 입력 matrix와 가장 일관되고, 대표 예시 구조를 조성물·성능 개선 발명의 필수 구성으로 임의 추정해 독립항을 좁히는 위험을 줄인다.
+- 비용·데이터 위험: 외부 비용·전송 영향은 없다. 선택지 3은 schema·UX와 claim validation 변경을 추가로 요구할 수 있다.
+- rollback: 승인된 claim placement rule과 회귀 테스트만 이전 버전으로 되돌리고 입력 snapshot과 명세서 본문은 보존한다.
+- 결과: 사용자 승인에 따라 선택지 1을 DEC-027로 확정한다. 선택 구조는 계속 로컬 검증하고 exact current source를 비청구항 명세서에, 구조 이미지를 DOCX에 포함한다. 조성물·성능 개선의 `/representative_smiles` role/reference만 claim scope에서 제외하며 동일 문자열의 다른 source path는 별도 근거로 허용한다.
+
 ## 8. 계속 적용되는 승인 게이트
 
 다음은 별도 사용자 승인 전 실행하지 않는다.
@@ -169,3 +185,5 @@
 | 날짜 | 변경 | 작성자 |
 |---|---|---|
 | 2026-07-12 | P2 승인과 실행 계약을 기준으로 최초 작성 | Codex |
+| 2026-07-14 | DEC-025·DEC-026과 APG-003 승인 대기 정책 및 실제 통합 generation 차단 계약 추가 | Codex |
+| 2026-07-14 | APG-003 선택지 1 승인과 source-path 기반 claim 배치 정책을 DEC-027로 기록 | Codex |

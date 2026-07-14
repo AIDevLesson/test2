@@ -2,8 +2,8 @@
 
 - 문서 상태: Active
 - 최초 작성일: 2026-07-12
-- 최종 수정일: 2026-07-12
-- 관련 결정: DEC-001~DEC-024
+- 최종 수정일: 2026-07-14
+- 관련 결정: DEC-001~DEC-027
 - 관련 요구사항: MVP로 분류된 FR, NFR, EX, SC, AC 전체
 - 보안 기준: `docs/SECURITY.md`
 
@@ -35,6 +35,7 @@ PatentPilot MVP는 대한민국용 한국어 특허 초안을 로컬에서 생�
 | ARCH-009 | Accepted | provenance를 input field, draft block, claim limitation과 validation finding 단위로 추적한다. |
 | ARCH-010 | Accepted | 로그인, 업로드, 외부 AI·검색, 신규 구조 자동 생성, 자동 제출과 배포는 MVP 경계 밖이다. |
 | ARCH-011 | Accepted | Ketcher는 승인된 `ketcher-standalone`의 `StandaloneStructServiceProvider`로 외부 Indigo 없이 로컬 실행한다. |
+| ARCH-012 | Accepted | `/representative_smiles` source path의 claim 역할은 발명 유형에서 결정론적으로 파생한다. 신규 화합물·치환기 범위는 `claim_limitation`, 조성물·성능 개선의 선택 구조는 `specification_only`이며 후자의 source role/reference는 claim graph에 연결하지 않는다. 동일 문자열의 다른 source path는 별도로 판정한다. |
 
 ## 3. 시스템 컨텍스트
 
@@ -100,6 +101,7 @@ API route와 React component는 SQLAlchemy, RDKit, python-docx를 직접 호출�
 - 한국어 단계형 wizard와 저장·재생성 UX
 - Ketcher와 SMILES 텍스트 fallback의 입력 동기화
 - 필수 입력, provenance, `missing_input`, blocker와 검토 경고 표시
+- 발명 유형별 대표 구조의 `claim_limitation`·`specification_only` 역할 안내
 - `prior_art_status=not_searched`와 외부 선행기술 조사 미수행 고지를 항상 표시
 - API 응답을 사실로 확정하지 않고 서버 validation 결과를 표시
 - 사건 본문을 브라우저 영구 저장소에 보관하지 않음
@@ -122,7 +124,7 @@ API route와 React component는 SQLAlchemy, RDKit, python-docx를 직접 호출�
 ### 5.4 Domain
 
 - jurisdiction, language, invention type, strategy, provenance value object
-- claim dependency와 support reference
+- claim dependency, support reference와 source-path 기반 구조 배치 정책
 - 수치·특허번호·실험 단정·구조·번호 일관성 검사
 - 순수하거나 결정론적인 로직으로 유지
 
@@ -141,7 +143,7 @@ API route와 React component는 SQLAlchemy, RDKit, python-docx를 직접 호출�
 4. `GenerationRun(provider=mock)`을 시작한다.
 5. mock provider는 사용자 입력과 버전이 고정된 template만 사용해 구조화 draft를 만든다.
 6. 사용자 사실은 `user_confirmed`, 형식화 allowlist 표현은 `model_suggested`, 누락은 `missing_input`으로 표시하고 `prior_art_status=not_searched`를 고정한다.
-7. schema, 금지 사실, assertion source, 수치 source, claim dependency/support graph, 구조-to-claim link와 번호 일관성을 검사한다.
+7. schema, 금지 사실, assertion source, 수치 source, claim dependency/support graph, 발명 유형에서 파생한 구조 역할과 번호 일관성을 검사한다. `/representative_smiles` source path의 `claim_limitation` 역할은 독립항 1에 정확히 한 번 연결한다. `specification_only` 역할은 claim limitation support/provenance, claim provenance, claim-block provenance와 claim assertion에 같은 source path reference가 0개인지 검사한다. 두 역할 모두 exact current source가 비청구항 명세서 assertion·provenance·content에 존재해야 하며, 동일 문자열의 다른 source path는 별도로 판정한다.
 8. blocker가 없으면 run을 `validated`로 전환한다.
 9. 사용자가 export를 요청하면 검증된 draft만 DOCX exporter로 전달한다.
 10. DOCX 필수 절, 면책문구, 구조 임베딩과 외부 relationship 부재를 검사한다.
@@ -191,7 +193,7 @@ RunStatus:
 |---|---|---|
 | `InventionCase` | UUID, title, jurisdiction=`KR`, language=`ko`, strategy, version, status, timestamps | 관할·언어·전략은 MVP enum 밖 값을 허용하지 않음 |
 | `InputSnapshot` | case ID, schema version, immutable input JSON, created time | 생성 이후 수정하지 않음 |
-| `StructureRecord` | source field, original SMILES, canonical SMILES, validation state, image path/hash, linked claim IDs, support references | 사용자 source와 RDKit 성공 없이는 valid가 아니며 최종 DOCX 구조는 하나 이상의 유효 청구항에 연결 |
+| `StructureRecord` | source field, original SMILES, canonical SMILES, validation state, image path/hash, support references, 발명 유형에서 파생한 역할 | 사용자 source와 RDKit 성공 없이는 valid가 아님. `/representative_smiles`의 `claim_limitation` 역할은 독립항 1에 정확히 한 번 연결한다. `specification_only` 역할은 exact current source가 비청구항 명세서에, 구조 이미지가 DOCX에 존재하되 같은 source path의 claim graph 연결이 없어야 함 |
 | `GenerationRun` | snapshot ID, provider=`mock`, template version, output schema version, status, error code | validated 전 export 금지 |
 | `DraftBlock` | section type, sequence, content, provenance, source references | 필수 절은 정확히 한 번 존재 |
 | `ClaimDraft` | number, kind, parent number, text, limitations, support graph, provenance, disposition | 종속항 parent는 앞선 유효 청구항, 각 핵심 한정의 support가 동일 사건 immutable input/source까지 전이적으로 도달 |
@@ -249,6 +251,7 @@ DOCX에서는 법률 검토 전 초안 경고를 이 순서보다 먼저 표시�
 - 빈 필드는 `[입력 필요]`와 `missing_input`으로 남긴다.
 - `model_suggested`는 문서 연결·형식화 allowlist에만 사용하며 기술 메커니즘·정성 성능·인과·법률 판단을 새로 만들지 않는다.
 - 청구항은 입력의 solution·feature를 벗어나지 않고 모든 limitation의 support graph를 동일 사건 immutable input까지 연결한다.
+- `/representative_smiles` source path는 `new_compound`·`substituent_scope`에서만 독립항 한정으로 사용한다. `composition`·`performance_improvement`에서는 exact 입력·current source reference를 비청구항 명세서에, 구조 이미지를 DOCX에 보존하되 같은 source path의 claim graph에서 제외한다. 동일 문자열의 다른 source path는 별도 근거로 허용한다.
 - 선행기술 조사 완료나 선행기술 부재를 표현하지 않고 `not_searched` 고지를 반환한다.
 - output schema와 template version을 기록한다.
 - 동일 snapshot과 version은 동일한 결과를 만든다.
@@ -262,7 +265,7 @@ DOCX에서는 법률 검토 전 초안 경고를 이 순서보다 먼저 표시�
 - `VAL-002`: provenance enum과 source reference 유효성
 - `VAL-003`: claim 번호 연속성과 dependency
 - `VAL-004`: claim limitation support graph의 input/source 도달성, cycle·dangling·wrong-case 부재
-- `VAL-005`: structure source·RDKit validation·canonical 중복과 유효 claim link
+- `VAL-005`: structure source·RDKit validation·canonical 중복과 발명 유형별 역할. `/representative_smiles`의 `claim_limitation`은 독립항 1의 exact 1회 link, `specification_only`는 exact current specification support와 같은 source path의 명시적 no-claim-reference 관계
 - `VAL-006`: section·claim·structure 참조 번호 일관성
 - `VAL-007`: 사용자 전략·관할·언어 일관성
 - `VAL-008`: 법률 검토 전 초안 warning 존재
@@ -285,7 +288,7 @@ DOCX에서는 법률 검토 전 초안 경고를 이 순서보다 먼저 표시�
 8. 실시예 초안
 9. 청구항 초안
 
-누락 사실은 `[입력 필요]`로 표시한다. 법률 경고 직후 “외부 선행기술 조사 미수행·사용자 입력 기반” 고지를 표시한다. DOCX는 validated draft의 직렬화 결과이며 export 중 내용을 새로 생성하지 않는다. 사용자 구조 이미지는 `word/media/`에 포함하고 외부 image relationship을 만들지 않는다.
+누락 사실은 `[입력 필요]`로 표시한다. 법률 경고 직후 “외부 선행기술 조사 미수행·사용자 입력 기반” 고지를 표시한다. DOCX는 validated draft의 직렬화 결과이며 export 중 내용을 새로 생성하지 않는다. 사용자 구조 이미지는 `word/media/`에 포함하고 외부 image relationship을 만들지 않는다. `specification_only`의 exact 입력은 해결수단에, 구조 이미지는 DOCX에 포함하지만 `/representative_smiles` role/reference는 청구항 근거 골격에 포함하지 않는다. 동일 문자열의 다른 source path는 별도로 판정한다.
 
 artifact filename은 서버 생성 UUID를 사용한다. 임시·최종 경로는 `resolve()` 후 승인 root 안에 있는지 검사하고 reparse point를 거부한다. 같은 root에서 임시 파일을 검증한 뒤 기존 대상을 덮어쓰지 않는 atomic hard-link publish로 final 상태를 만들고 임시 이름을 제거한다.
 
@@ -358,3 +361,4 @@ artifact filename은 서버 생성 UUID를 사용한다. 임시·최종 경로�
 | 날짜 | 변경 | 작성자 |
 |---|---|---|
 | 2026-07-12 | mock-only local modular monolith 설계 최초 작성 | Codex |
+| 2026-07-14 | DEC-027의 발명 유형별 `claim_limitation`·`specification_only` 구조 역할과 검증 불변식 반영 | Codex |

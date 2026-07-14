@@ -66,13 +66,135 @@ _PERFORMED_WORK = re.compile(
     r"반응시켰(?:다|으며|고)|반응시킴|얻었(?:다|으며|고|음)|"
     r"나타났(?:다|으며|고|음)|나타남|"
     r"\b(?:synthesized|manufactured|prepared|fabricated|measured|tested|"
-    r"evaluated|confirmed|verified|analyzed|obtained|observed|demonstrated)\b)",
+    r"evaluated|confirmed|verified|analyzed|obtained|observed|demonstrated)\b|"
+    r"\b(?:was|were)\s+found\b)",
     re.IGNORECASE,
 )
 _UNCERTAIN_SOURCE_CLAUSE = re.compile(
-    r"(?:가정|추정|예상|계획|예정|가능성|불확실|"
-    r"\bassum(?:e|ed|ption)\b|\bhypothetical\b|\bmay\b|\bmight\b|"
-    r"\bexpected\b|\bplanned\b)",
+    rf"(?:가정|추정|예상|불확실|"
+    rf"(?:{_PERFORMED_STEMS})\s*(?:계획|예정)"
+    rf"(?!\s*(?:을|를)?\s*(?:변경|폐기|취소|대체))|"
+    rf"(?:{_PERFORMED_STEMS})(?:한다|된다|할\s*것(?:이다|임)|될\s*것(?:이다|임)|"
+    rf"할\s*수\s*있|하겠(?:다|음)|(?:해|하여)\s*볼\s*것(?:이다|임)|"
+    rf"하기로\s*(?:하였|했|함)|"
+    rf"하고자\s*(?:한|한다)|하려\s*(?:한|한다)|하려고\s*(?:한|한다)|"
+    rf"해야\s*(?:한|한다)|(?:할|될)\s*예정|(?:할|될)\s*계획)|"
+    rf"(?:{_PERFORMED_STEMS})(?:을|를)\s*(?:(?:추진|시도|검토|고려)"
+    rf"(?:한다|중(?:이다|임)|할\s*것(?:이다|임)|할\s*예정|할\s*계획)|"
+    rf"희망(?:한다|하며|함|한\s*상태)|보류(?:한다|한\s*채|중(?:이다|임))|"
+    rf"염두에\s*(?:둔다|두고|둔\s*채)|"
+    rf"목표로\s*(?:한다|삼는다|설정한다)|(?:진행|준비)\s*"
+    rf"(?:한다|중(?:이다|임)|할\s*것(?:이다|임)|할\s*예정|할\s*계획))|"
+    r"\bassum(?:e|ed|ption)\b|\bhypothetical\b|"
+    r"\b(?:proposed|planned|future)\s+"
+    r"(?:synthesis|preparation|manufacturing|fabrication|measurement|testing|evaluation)\b|"
+    r"\b(?:will|shall|may|might|can|could|should|would)\s+be\s+"
+    r"(?:synthesized|manufactured|prepared|fabricated|measured|tested|"
+    r"evaluated|confirmed|verified|analyzed|obtained|observed|demonstrated)\b|"
+    r"\b(?:will|shall|may|might|can|could|should|would)\s+"
+    r"(?:synthesize|manufacture|prepare|fabricate|measure|test|evaluate|"
+    r"confirm|verify|analyze|obtain|observe|demonstrate)\b|"
+    r"\b(?:am|is|are|was|were)\s+going\s+to\s+"
+    r"(?:synthesize|manufacture|prepare|fabricate|measure|test|evaluate|"
+    r"confirm|verify|analyze|obtain|observe|demonstrate)\b|"
+    r"\b(?:am|is|are|was|were)\s+to\s+be\s+"
+    r"(?:synthesized|manufactured|prepared|fabricated|measured|tested|"
+    r"evaluated|confirmed|verified|analyzed|obtained|observed|demonstrated)\b|"
+    r"\b(?:plan(?:s|ned|ning)?|intend(?:s|ed|ing)?|propose(?:s|d|ing)?|"
+    r"expect(?:s|ed|ing)?|aim(?:s|ed|ing)?|hope(?:s|d|ing)?|"
+    r"seek(?:s|ing)?|sought)\s+to\s+"
+    r"(?:synthesize|manufacture|prepare|fabricate|measure|test|evaluate|"
+    r"confirm|verify|analyze|obtain|observe|demonstrate)\b|"
+    r"\b(?:planned|proposed|expected|intended|scheduled|slated)\s+to\s+be\s+"
+    r"(?:synthesized|manufactured|prepared|fabricated|measured|tested|"
+    r"evaluated|confirmed|verified|analyzed|obtained|observed|demonstrated)\b|"
+    r"\b(?:plan(?:s|ned|ning)?|intend(?:s|ed|ing)?|aim(?:s|ed|ing)?|"
+    r"propose(?:s|d|ing)?|contemplate(?:s|d|ing)?)\s+(?:on\s+)?"
+    r"(?:synthesizing|manufacturing|preparing|fabricating|measuring|testing|"
+    r"evaluating|confirming|verifying|analyzing|obtaining|observing|demonstrating)\b|"
+    r"\b(?:synthesis|preparation|manufacturing|fabrication|measurement|testing|"
+    r"evaluation)\s+(?:is|are|was|were)\s+"
+    r"(?:planned|scheduled|proposed|intended|expected|being\s+considered|"
+    r"under\s+(?:consideration|review))\b|"
+    r"\b(?:synthesis|preparation|manufacturing|fabrication|measurement|testing|"
+    r"evaluation)\s+of\s+[^\n.!?]{1,60}\s+(?:is|are|was|were)\s+"
+    r"(?:planned|scheduled|proposed|intended|expected|being\s+considered|"
+    r"under\s+(?:consideration|review))\b|"
+    r"\b(?:is|are|was|were)\s+slated\s+for\s+"
+    r"(?:synthesis|preparation|manufacturing|fabrication|measurement|testing|evaluation)\b|"
+    r"\bconsider(?:s|ed|ing)?\s+(?:the\s+)?"
+    r"(?:synthesis|preparation|manufacturing|fabrication|measurement|testing|evaluation)\b|"
+    r"\b(?:propose(?:s|d|ing)?|contemplate(?:s|d|ing)?)\s+(?:the\s+)?"
+    r"(?:synthesis|preparation|manufacturing|fabrication|measurement|testing|evaluation)\b|"
+    r"\b(?:synthesis|preparation|manufacturing|fabrication|measurement|testing|"
+    r"evaluation)\s+(?:will|shall|may|might|can|could|should|would)\s+"
+    r"(?:occur|proceed|commence|begin|take\s+place|be\s+performed)\b|"
+    r"\b(?:synthesis|preparation|manufacturing|fabrication|measurement|testing|"
+    r"evaluation)\s+(?:(?:is|are|was|were|remains?)\s+)?"
+    r"(?:pending|deferred|on\s+hold)\b|"
+    r"\b(?:goal|objective|aim|purpose)\s+(?:is|was)\s+to\s+"
+    r"(?:synthesize|manufacture|prepare|fabricate|measure|test|evaluate|"
+    r"confirm|verify|analyze|obtain|observe|demonstrate)\b)",
+    re.IGNORECASE,
+)
+_COMPLETED_RESULT_CLAUSE = re.compile(
+    r"(?:(?:향상|개선)(?:되었|됐|된\s*것으로\s*(?:확인|관찰|나타남))|"
+    r"(?:효율|수명|전압|색좌표|수율|성능)(?:은|는|이|가|의)?[^\n.!?]{0,30}"
+    r"(?:향상|개선|증가|감소|연장|단축|상승|하락|저하)(?:이|가|을|를)?\s*"
+    r"(?:확인|검증|입증|관찰)(?:하였|했|함|되었|됐|됨)|"
+    r"(?:효율|수명|전압|색좌표|수율|성능|구동\s*전압)(?:은|는|이|가)?"
+    r"[^\n.!?]{0,20}(?:증가|감소|향상|개선|연장|단축|상승|하락|저하)"
+    r"(?:하였|했|되었|됐|됨|함|한\s*것으로\s*(?:나타났|확인됐|관찰됐)|"
+    r"된\s*것으로\s*(?:나타났|확인됐|관찰됐))|"
+    r"(?:효율|수명|전압|색좌표|수율|성능|구동\s*전압)(?:은|는|이|가)?"
+    r"[^\n.!?]{0,20}(?:올랐|내렸|좋아졌|나빠졌|늘어났|줄어들었|증대됐|저감됐)|"
+    r"(?:효율|수명|전압|색좌표|수율|성능|구동\s*전압)(?:은|는|이|가)?"
+    r"[^\n.!?]{0,30}(?:\d+(?:\.\d+)?|한|두|세|네)\s*배"
+    r"[^\n.!?]{0,20}(?:되었|됐|됨)|"
+    r"(?:효율|수명|전압|색좌표|수율|성능|구동\s*전압)(?:은|는|이|가)?"
+    r"[^\n.!?]{0,30}(?:기준|대조군|참조)(?:보다|을|를)?[^\n.!?]{0,20}"
+    r"(?:오래|짧게|높게|낮게|우수하게)[^\n.!?]{0,10}"
+    r"(?:유지되었|나타났|측정되었|확인되었)|"
+    r"(?:효율|수명|전압|색좌표|수율|성능)(?:은|는|이|가)?[^\n.!?]{0,30}"
+    r"(?:높았|낮았|길었|짧았)|"
+    r"\b(?:the\s+)?(?:experiments?|tests?|measurements?|analyses)\s+"
+    r"(?:show(?:s|ed)?|demonstrat(?:e|es|ed)|confirm(?:s|ed)?|verif(?:y|ies|ied)|"
+    r"establish(?:es|ed)?|indicat(?:e|es|ed)|reveal(?:s|ed)?|document(?:s|ed)?|"
+    r"find(?:s)?|found|yield(?:s|ed)?)\s+(?:an?\s+)?"
+    r"(?:higher|lower|improved|increased|decreased|longer|shorter)\s+"
+    r"(?:efficiency|lifetime|voltage|yield|performance)\b|"
+    r"\b(?:the\s+)?(?:experiments?|tests?|measurements?|analyses)\s+"
+    r"(?:show(?:s|ed)?|demonstrat(?:e|es|ed)|confirm(?:s|ed)?|verif(?:y|ies|ied)|"
+    r"establish(?:es|ed)?|indicat(?:e|es|ed)|reveal(?:s|ed)?|document(?:s|ed)?|"
+    r"find(?:s)?|found|yield(?:s|ed)?)\s+(?:an?\s+)?"
+    r"(?:efficiency|lifetime|voltage|yield|performance)\s+"
+    r"(?:improvement|increase|decrease|extension|reduction)\b|"
+    r"\b(?:experiment|test|measurement|analysis)\s+results?\s+"
+    r"(?:showed|demonstrated|confirmed)|"
+    r"\b(?:the\s+)?(?:experiment|test|measurement|analysis)\s+"
+    r"(?:showed|demonstrated|confirmed|verified|established)\b|"
+    r"\b(?:the\s+)?(?:experiment|test|measurement|analysis)\s+"
+    r"(?:yielded|produced|showed|demonstrated|confirmed)\s+"
+    r"(?:higher|lower|improved|increased|decreased|longer|shorter)\s+"
+    r"(?:efficiency|lifetime|voltage|yield|performance)\b|"
+    r"\b(?:the\s+)?(?:efficiency|lifetime|voltage|yield|performance)\s+"
+    r"(?:increased|decreased|improved|declined|rose|fell)\b|"
+    r"\b(?:the\s+)?(?:efficiency|lifetime|voltage|yield|performance)\s+"
+    r"(?:was|were)\s+(?:higher|lower|longer|shorter|improved|reduced)\b|"
+    r"\b(?:the\s+)?(?:efficiency|lifetime|voltage|yield|performance)\s+"
+    r"(?:became|grew|got)\s+(?:higher|lower|longer|shorter|better|worse)\b|"
+    r"\b(?:the\s+)?(?:measured\s+)?"
+    r"(?:efficiency|lifetime|voltage|yield|performance)\s+"
+    r"(?:exceeded|surpassed|outperformed|beat|dropped\s+below|rose\s+above)\s+"
+    r"(?:the\s+)?(?:baseline|reference|control)\b|"
+    r"\b(?:the\s+)?(?:efficiency|lifetime|voltage|yield|performance)\s+"
+    r"proved\s+(?:superior|inferior|better|worse)|"
+    r"\b(?:the\s+)?(?:device|sample|compound|composition|material)\s+"
+    r"(?:showed|demonstrated|exhibited|achieved|delivered|had)\s+"
+    r"(?:superior|inferior|better|worse|higher|lower|improved|increased|decreased|"
+    r"longer|shorter)\s+"
+    r"(?:efficiency|lifetime|voltage|yield|performance)\b|"
+    r"\b(?:was|were)\s+(?:improved|increased|decreased|measured|observed|confirmed)\b)",
     re.IGNORECASE,
 )
 
@@ -101,11 +223,27 @@ _PRIOR_ART_CLAIM = re.compile(
     r"did\s+not\s+find|\bno\b|\bnone\b|\bnothing\b|"
     r"\bzero\b|\bclear\b|"
     r"\bempty\b|\babsent\b))[^\n.!?]{1,120}|"
-    r"(?=[^\n.!?]{0,120}(?:검색|조사|검토|데이터베이스|특허\s*랜드스케이프|"
+    r"(?=[^\n.!?]{0,120}(?:검색|조사|데이터베이스|특허\s*랜드스케이프|"
     r"선행기술|선행문헌|관련\s*(?:문헌|특허)|유사\s*(?:문헌|특허)))"
     r"(?=[^\n.!?]{0,120}(?:완료|결과|확인되|확인하였|발견되|발견하였|"
-    r"미검출|미확인|없|제로|비어|전무|아무것도\s*나오지|찾지\s*못|"
+    r"미검출|미확인|없|비어|전무|아무것도\s*나오지|찾지\s*못|"
     r"검색되지\s*않|발견되지\s*않|확인하지\s*못))[^\n.!?]{1,120})",
+    re.IGNORECASE,
+)
+
+_LEGAL_REVIEW_CONTEXT = re.compile(
+    r"(?:있는지|없는지|가능한지|충족하는지|해당하는지|침해하는지|"
+    r"인정되는지|보장되는지|유효한지|"
+    r"(?:가능성|여부)(?:을|를|은|는|이|가)?\s*"
+    r"(?:검토|평가|확인|판단)(?:한다|함|할\s*필요|이\s*필요)|"
+    r"(?:신규성|진보성|특허성|등록\s*가능성|비침해|침해|권리화|특허\s*취득)"
+    r"[^\n.!?]{0,30}(?:검토|평가|확인|판단)(?:가|이|은|는)?\s*"
+    r"(?:필요|예정|대상)|"
+    r"(?:novelty|non[- ]obviousness|inventive\s+step|patentability|"
+    r"patent\s+eligibility|infringement|freedom[- ]to[- ]operate)"
+    r"[^\n.!?]{0,40}(?:review|assessment|evaluation|analysis)\s+"
+    r"(?:is\s+)?(?:required|needed|pending)|"
+    r"(?:must|should|needs?\s+to)\s+be\s+(?:reviewed|assessed|evaluated|determined))",
     re.IGNORECASE,
 )
 
@@ -119,7 +257,8 @@ _SUBSTANTIVE_PATTERNS = {
         re.IGNORECASE,
     ),
     AssertionKind.QUALITATIVE_PERFORMANCE: re.compile(
-        r"(?:우수(?:하다|한|함)|뛰어나|향상(?:되|하|시키)|개선(?:되|하|시키)|"
+        r"(?:우수(?:하다|한|함)|뛰어나|향상(?:이|은|을|의|되|하|시키)?|"
+        r"개선(?:이|은|을|의|되|하|시키)?|"
         r"효율이\s*높|수명이\s*길|고효율|높은\s*효율|장수명|긴\s*수명|"
         r"superior|improved|high\s+efficiency|long\s+lifetime)",
         re.IGNORECASE,
@@ -133,20 +272,43 @@ _SUBSTANTIVE_PATTERNS = {
         r"[^\n.!?]{0,20}청구항\s*\d+\s*에\s*속|"
         r"특허\s*보호[^\n.!?]{0,20}받을\s*수\s*있|"
         r"특허\s*취득[^\n.!?]{0,20}(?:가능|할\s*수\s*있)|"
-        r"권리화[^\n.!?]{0,20}(?:가능|할\s*수\s*있)|"
+        r"특허\s*(?:취득|등록|허여)(?:은|는|이|가)?[^\n.!?]{0,20}"
+        r"(?:확실(?:하다|함)|확정(?:되었|됐|됨)|확정적(?:이다|임)|보장(?:되|된다|됨))|"
+        r"권리화[^\n.!?]{0,20}(?:가능(?:하다|함)|할\s*수\s*있|"
+        r"확실(?:하다|함)|유력(?:하다|함)|보장(?:되|된다|됨))|"
         r"특허\s*등록[^\n.!?]{0,20}(?:받을\s*수\s*있|가능)|"
         r"특허권[^\n.!?]{0,20}(?:확보|취득)[^\n.!?]{0,10}(?:할\s*수\s*있|가능)|"
         r"신규성이?[^\n.!?]{0,20}(?:인정|확인되|충족|존재|있(?:다|음))|"
         r"진보성이?[^\n.!?]{0,20}(?:인정|확인되|충족|존재|가진|있(?:다|음))|"
         r"특허\s*요건[^\n.!?]{0,20}(?:충족|만족)|"
         r"침해하지\s*않|등록될\s*수\s*있|권리범위[^\n.!?]{0,20}(?:포함|속)|"
-        r"유효(?:하다|함)|patentable|registrable|non[- ]infringing|"
-        r"freedom\s+to\s+operate|\bFTO\b|"
+        r"(?:특허|특허권|청구항|출원)(?:은|는|이|가)?[^\n.!?]{0,20}유효(?:하다|함)|"
+        r"patentable|registrable|non[- ]infringing|"
         r"(?:this|the)\s+invention\s+(?:is\s+novel|satisf(?:y|ies)\s+novelty)|"
         r"inventive\s+step\s+(?:exists|is\s+(?:present|satisfied|established))|"
         r"(?:there\s+is\s+)?no\s+(?:risk\s+of\s+)?infringement|"
         r"(?:eligible|qualifies)\s+for\s+patent\s+protection|"
-        r"(?:novelty|patentability)\s+(?:is\s+)?(?:satisfied|established|confirmed|exists)|"
+        r"(?:novelty|patentability)(?:\s+requirement)?\s+(?:is\s+)?"
+        r"(?:satisfied|established|confirmed|fulfilled|proven|exists)|"
+        r"(?:(?:this|the)\s+)?"
+        r"(?:compound|composition|device|method|material|technology|structure|product)"
+        r"\s+(?:constitutes?|represents?)\s+(?:an?\s+)?"
+        r"(?:novel|inventive|non[- ]obvious|patentable)\s+invention|"
+        r"(?:(?:this|the)\s+)?"
+        r"(?:compound|composition|device|method|material|technology|structure|product)"
+        r"\s+(?:avoids?|precludes?)\s+(?:patent\s+)?infringement|"
+        r"(?:(?:this|the)\s+)?"
+        r"(?:compound|composition|device|method|material|technology|structure|product)"
+        r"\s+(?:is|are)\s+free\s+(?:from|of)\s+(?:patent\s+)?infringement|"
+        r"(?:the\s+)?(?:compound|composition|device|method|material|technology|structure)"
+        r"\s+(?:is|are)\s+(?:novel|inventive|non[- ]obvious|patentable|patent[- ]eligible)|"
+        r"(?:the\s+)?(?:compound|composition|device|method|material|technology|structure)"
+        r"\s+(?:meets|satisfies|fulfills)\s+(?:the\s+)?"
+        r"(?:novelty|inventive\s+step|non[- ]obviousness|patent\s+eligibility|patentability)"
+        r"(?:\s+requirements?)?|"
+        r"(?:the\s+)?(?:compound|composition|device|method|material|technology|structure)"
+        r"\s+(?:has|possesses|demonstrates)\s+"
+        r"(?:novelty|an\s+inventive\s+step|non[- ]obviousness|patent\s+eligibility)|"
         r"patent\s+requirements?\s+(?:are\s+)?satisfied|"
         r"(?:이|본)\s*발명(?:은|이)?[^\n.!?]{0,20}신규(?:하다|함|한)|"
         r"침해[^\n.!?]{0,20}(?:우려|위험|가능성)?(?:가|이)?\s*없|"
@@ -156,14 +318,45 @@ _SUBSTANTIVE_PATTERNS = {
         r"patentability|infringement)[^\n.!?]{0,30}(?:met|satisfied|present|"
         r"absent|established|confirmed|exists|does\s+not)|"
         r"(?:신규성|진보성|특허성|등록\s*가능성|비침해|침해)[^\n.!?]{0,30}"
-        r"(?:갖|충족|만족|인정|확인|있|없|이다|아니다|가능)|"
+        r"(?:갖|확보|충족|만족|인정|확인|있|없|이다|아니다|가능)|"
+        r"신규성이?[^\n.!?]{0,20}(?:충분(?:하다|함)|명백(?:하다|함))|"
+        r"(?:본|이|상기)?\s*(?:화합물|조성물|소자|방법|기술|재료|구조)"
+        r"(?:은|는|이|가)?[^\n.!?]{0,20}신규(?:하다|함)|"
+        r"(?:본|이|상기)?\s*(?:화합물|조성물|소자|방법|기술|재료|구조)"
+        r"(?:은|는|이|가)?[^\n.!?]{0,20}(?:진보적|비자명)(?:이다|임|하다)|"
+        r"(?:본|이|상기)?\s*(?:화합물|조성물|소자|방법|기술|재료|구조)"
+        r"(?:은|는|이|가)?[^\n.!?]{0,20}특허\s*적격(?:이다|임|하다)|"
+        r"(?:본|이|상기)?\s*(?:화합물|조성물|소자|방법|기술|재료|구조)"
+        r"(?:은|는|이|가)?[^\n.!?]{0,20}특허\s*대상(?:이다|임)|"
+        r"(?:본|이|상기)?\s*발명(?:은|이)?[^\n.!?]{0,30}"
+        r"특허\s*보호(?:를|을)?\s*받을\s*자격(?:이|은)?\s*있|"
+        r"(?:이|본|상기)?\s*출원(?:은|이|는)?[^\n.!?]{0,30}"
+        r"허여될\s*만(?:하다|함)|"
+        r"(?:본|이|상기)?\s*(?:화합물|조성물|소자|방법|기술|재료|구조)"
+        r"(?:은|는|이|가)?[^\n.!?]{0,20}새롭(?:다|음)|"
         r"신규한[^\n.!?]{0,20}발명(?:이다|임)|"
-        r"\bnovel(?:ty)?\b|\binventive\b|\bnon[- ]obvious(?:ness)?\b|"
+        r"\bnovel\s+and\s+inventive\b|\bnon[- ]obvious(?:ness)?\b|"
         r"\bpatent[^\n.!?]{0,20}\bvalid(?:ity)?\b|\benforceable\b|"
-        r"\bfreedom[- ]to[- ]operate\b|\binfring\w*\b|"
+        r"\bfreedom[- ]to[- ]operate\b[^\n.!?]{0,30}\b(?:clear|assured|confirmed|secured)\b|"
+        r"\bdoes\s+not\s+infringe\b|"
+        r"\bdoes\s+not\s+(?:infringe|violate)\b[^\n.!?]{0,30}\bpatent\s+rights?\b|"
         r"\b(?:eligible|eligibility)\b[^\n.!?]{0,20}\bpatent(?:ing|\s+protection)?\b|"
         r"\bcan\s+be\s+patented\b|\bpatented\b|"
         r"\b(?:a\s+)?patent\s+can\s+be\s+(?:obtained|secured|acquired)\b|"
+        r"등록\s*가능성(?:은|이|가)?[^\n.!?]{0,20}높(?:다|음|다고\s*판단)|"
+        r"특허\s*(?:등록|허여|취득)(?:은|는|이|가)?[^\n.!?]{0,20}"
+        r"(?:유력(?:하다|함)|확실(?:하다|함))|"
+        r"\bpatentability\s+(?:is|has\s+been|was)\s+"
+        r"(?:proven|established|confirmed|demonstrated)\b|"
+        r"\b(?:this|the)\s+invention\s+qualifies\s+for\s+"
+        r"(?:patenting|a\s+patent|patent\s+protection)\b|"
+        r"\b(?:this|the)\s+invention\s+deserves\s+patent\s+protection\b|"
+        r"\b(?:the\s+)?claims?\s+(?:is|are)\s+patent[- ]worthy\b|"
+        r"\b(?:the\s+)?application\s+(?:is|appears)\s+grantable\b|"
+        r"\b(?:patent\s+)?grant\s+(?:is|will\s+be)\s+"
+        r"(?:certain|assured|guaranteed|expected)\b|"
+        r"\bclaims?\s+(?:comply|complies)\s+with\s+"
+        r"(?:patentability|novelty|inventive\s+step)\s+(?:criteria|requirements?)\b|"
         r"\bpatent\s+rights?[^\n.!?]{0,20}(?:can\s+be\s+)?(?:secured|obtained|acquired)\b|"
         r"\b(?:application|claims?)\b[^\n.!?]{0,30}\bwill\s+be\s+"
         r"(?:granted|allowed|issued)\b|"
@@ -171,8 +364,7 @@ _SUBSTANTIVE_PATTERNS = {
         r"[^\n.!?]{0,40}\b(?:valid|allowable|available|guaranteed|succeed|"
         r"granted|issue)\w*\b|"
         r"\bclaim\s*\d*[^\n.!?]{0,20}\bcovers?\b|"
-        r"\bfalls?\s+within\s+claim\b|"
-        r"신규(?:성|한|하다)|진보성|특허성|비침해|침해|등록\s*가능|권리\s*유효)",
+        r"\bfalls?\s+within\s+claim\b)",
         re.IGNORECASE,
     ),
 }
@@ -318,6 +510,7 @@ class ReferenceEntry:
     value: object
     text: str
     identifiers: frozenset[str]
+    exact_clauses: frozenset[str]
     normalized_clauses: frozenset[str]
 
 
@@ -367,7 +560,7 @@ def _build_reference_index(snapshot: InputSnapshot) -> tuple[ReferenceIndex, boo
         total_text_length += len(text)
         if total_text_length > MAX_SOURCE_TEXT_FOR_VALIDATION:
             return index, True
-        source_clauses = _clause_spans(_scan_text(text))
+        source_clauses = _clause_spans(text)
         total_clause_count += len(source_clauses)
         if total_clause_count > MAX_SOURCE_CLAUSES_FOR_VALIDATION:
             return index, True
@@ -376,11 +569,13 @@ def _build_reference_index(snapshot: InputSnapshot) -> tuple[ReferenceIndex, boo
             value=value,
             text=text,
             identifiers=_identifier_tokens(text),
+            exact_clauses=frozenset(
+                clause.text for clause in source_clauses if clause.terminator not in {"?", ";"}
+            ),
             normalized_clauses=frozenset(
                 _normalized_phrase(clause.text)
                 for clause in source_clauses
                 if clause.terminator not in {"?", ";"}
-                and not _UNCERTAIN_SOURCE_CLAUSE.search(clause.text)
             ),
         )
     return index, False
@@ -519,6 +714,69 @@ def _clause_spans(text: str) -> tuple[ClauseSpan, ...]:
         if boundary is not None:
             start = boundary.end()
     return tuple(spans)
+
+
+def split_grounded_clauses(text: str) -> tuple[str, ...]:
+    """Split source text with the exact boundaries used by grounding validation."""
+
+    return tuple(span.text for span in _clause_spans(text))
+
+
+def contains_uncertain_source_language(text: str) -> bool:
+    """Return whether source wording describes a plan, estimate, or other uncertainty."""
+
+    scan_text = _scan_text(text)
+    scan_text = re.sub(
+        r"(?:예상(?:치)?보다|예상대로|예상과\s*달리|\b(?:than|as)\s+expected\b)",
+        "",
+        scan_text,
+        flags=re.IGNORECASE,
+    )
+    return bool(_UNCERTAIN_SOURCE_CLAUSE.search(scan_text)) or not bool(
+        _PERFORMED_WORK.search(scan_text)
+    )
+
+
+def contains_completed_result_language(text: str) -> bool:
+    """Return whether wording presents a qualitative outcome as already observed."""
+
+    return bool(_COMPLETED_RESULT_CLAUSE.search(_scan_text(text)))
+
+
+def grounded_assertion_kinds(
+    text: str,
+    *,
+    default: AssertionKind = AssertionKind.MECHANISM,
+) -> tuple[AssertionKind, ...]:
+    """Classify an exact user clause without granting support beyond that clause."""
+
+    scan_text = _scan_text(text)
+    kinds: list[AssertionKind] = []
+    if _PERFORMED_WORK.search(scan_text):
+        kinds.append(AssertionKind.EXPERIMENTAL_FACT)
+    kinds.extend(
+        kind
+        for kind, pattern in _SUBSTANTIVE_PATTERNS.items()
+        if kind is not AssertionKind.LEGAL and pattern.search(scan_text)
+    )
+    if not kinds:
+        kinds.append(default)
+    return tuple(dict.fromkeys(kinds))
+
+
+def patent_identifier_occurrences(text: str) -> tuple[str, ...]:
+    """Return exact user-entered patent identifier occurrences in source order."""
+
+    matches = (*_COUNTRY_IDENTIFIER.finditer(text), *_KOREAN_LABELED_IDENTIFIER.finditer(text))
+    return tuple(match.group(0) for match in sorted(matches, key=lambda item: item.start()))
+
+
+def grounded_source_assertion_count(text: str) -> int:
+    """Return the exact number of source assertions emitted by the mock provider."""
+
+    return sum(
+        len(grounded_assertion_kinds(clause)) for clause in split_grounded_clauses(text)
+    ) + len(patent_identifier_occurrences(text))
 
 
 def _decimal(value: str) -> Decimal | None:
@@ -979,21 +1237,24 @@ def _quantitative_support_work_exceeded(
     candidate_signatures = {
         (candidate.metric, candidate.value, candidate.unit) for candidate in quantities
     }
-    referenced_entries = tuple(
-        entry
-        for assertion in quantitative_assertions
-        for entry in _reference_entries(assertion.provenance, index)
-    )
-    relevant_semantic_entries = {
-        key
-        for entry in referenced_entries
-        if (key := _performance_semantic_key(entry)) is not None
-        and any(
-            key[0] is metric and key[1] == value and (unit is None or key[2] == unit)
-            for metric, value, unit in candidate_signatures
-        )
+    exact_signatures = {
+        (metric, value, unit) for metric, value, unit in candidate_signatures if unit is not None
     }
-    support_width = max(1, len(relevant_semantic_entries))
+    unitless_signatures = {
+        (metric, value) for metric, value, unit in candidate_signatures if unit is None
+    }
+    support_width = 1
+    for assertion in quantitative_assertions:
+        relevant_semantic_entries = {
+            key
+            for entry in _reference_entries(assertion.provenance, index)
+            if (key := _performance_semantic_key(entry)) is not None
+            and (
+                (key[0], key[1], key[2]) in exact_signatures
+                or (key[0], key[1]) in unitless_signatures
+            )
+        }
+        support_width = max(support_width, len(relevant_semantic_entries))
     estimated_operations = len(quantities) * len(quantitative_assertions) * support_width
     return estimated_operations > MAX_QUANTITATIVE_SUPPORT_OPERATIONS_PER_BLOCK
 
@@ -1007,13 +1268,13 @@ def _bundle_reference_scan_budget_exceeded(
         quantity_count = len(_quantitative_candidates(block.content))
         if not quantity_count:
             continue
-        referenced_performance_count = sum(
-            isinstance(entry.value, PerformanceDatum)
+        referenced_entry_count = sum(
+            1
             for assertion in block.assertions
             if assertion.kind is AssertionKind.QUANTITATIVE_RESULT
-            for entry in _reference_entries(assertion.provenance, index)
+            for _entry in _reference_entries(assertion.provenance, index)
         )
-        estimated_scans += quantity_count * referenced_performance_count
+        estimated_scans += quantity_count * referenced_entry_count
         if estimated_scans > MAX_RAW_PERFORMANCE_REFERENCE_SCANS_PER_BUNDLE:
             return True
     return False
@@ -1112,10 +1373,7 @@ def _source_has_exact_clause(
 ) -> bool:
     if provenance.status is not ProvenanceStatus.USER_CONFIRMED:
         return False
-    normalized = _normalized_phrase(clause)
-    return any(
-        normalized in entry.normalized_clauses for entry in _reference_entries(provenance, index)
-    )
+    return any(clause in entry.exact_clauses for entry in _reference_entries(provenance, index))
 
 
 def _candidate_clauses(
@@ -1143,6 +1401,8 @@ def _performed_work_supported(
     candidate: ClauseSpan,
     index: ReferenceIndex,
 ) -> bool:
+    if contains_uncertain_source_language(candidate.text):
+        return False
     normalized = _normalized_phrase(candidate.text)
     for assertion in assertions:
         if assertion.kind is not AssertionKind.EXPERIMENTAL_FACT:
@@ -1163,6 +1423,12 @@ def _substantive_supported(
     if kind is AssertionKind.LEGAL:
         return False
     normalized = _normalized_phrase(candidate.text)
+    if any(
+        assertion.kind is AssertionKind.FORMATTING
+        and normalized == _normalized_phrase(assertion.text)
+        for assertion in assertions
+    ):
+        return True
     for assertion in assertions:
         if assertion.kind is not kind or normalized != _normalized_phrase(assertion.text):
             continue
@@ -1186,11 +1452,7 @@ def _block_is_exact_user_input(
 ) -> bool:
     if block.provenance.status is not ProvenanceStatus.USER_CONFIRMED:
         return False
-    normalized = _normalized_phrase(block.content)
-    return any(
-        normalized == _normalized_phrase(entry.text)
-        for entry in _reference_entries(block.provenance, index)
-    )
+    return any(block.content == entry.text for entry in _reference_entries(block.provenance, index))
 
 
 def _assertion_supported_for_coverage(
@@ -1602,6 +1864,7 @@ def validate_anti_fabrication(
             (kind, clause)
             for kind, pattern in _SUBSTANTIVE_PATTERNS.items()
             for clause in _candidate_clauses(scan_content, clause_spans, pattern)
+            if kind is not AssertionKind.LEGAL or not _LEGAL_REVIEW_CONTEXT.search(clause.text)
         )
         candidate_count = len(identifiers) + len(quantities) + len(performed) + len(substantive)
         if candidate_count > MAX_CANDIDATES_PER_BLOCK or _quantitative_support_work_exceeded(
@@ -1666,6 +1929,44 @@ def validate_anti_fabrication(
                 block,
                 rule_id="AF-003",
                 code="UNSUPPORTED_PERFORMED_WORK",
+                message_key="unsupported_performed_work",
+            )
+            findings[(finding.rule_id, finding.field_path, finding.code)] = finding
+
+        has_uncertain_synthesis_procedure = block.section is DraftSection.EXAMPLES and any(
+            contains_uncertain_source_language(assertion.text)
+            and any(
+                isinstance(reference, InputFieldReference)
+                and reference.field_path == "/synthesis_route"
+                for reference in assertion.provenance.source_references
+            )
+            for assertion in block.assertions
+        )
+        if has_uncertain_synthesis_procedure:
+            finding = _finding(
+                snapshot,
+                block,
+                rule_id="AF-003",
+                code="UNCERTAIN_PROCEDURE_NOT_ALLOWED",
+                message_key="unsupported_performed_work",
+            )
+            findings[(finding.rule_id, finding.field_path, finding.code)] = finding
+
+        has_completed_expected_effect = block.section is DraftSection.EFFECTS and any(
+            contains_completed_result_language(assertion.text)
+            and any(
+                isinstance(reference, InputFieldReference)
+                and reference.field_path == "/expected_effects"
+                for reference in assertion.provenance.source_references
+            )
+            for assertion in block.assertions
+        )
+        if has_completed_expected_effect:
+            finding = _finding(
+                snapshot,
+                block,
+                rule_id="AF-003",
+                code="COMPLETED_RESULT_IN_EXPECTED_EFFECT",
                 message_key="unsupported_performed_work",
             )
             findings[(finding.rule_id, finding.field_path, finding.code)] = finding

@@ -42,7 +42,7 @@ SECTION_HEADINGS = {
     DraftSection.SOLUTION: "과제의 해결수단",
     DraftSection.EFFECTS: "발명의 효과",
     DraftSection.EXAMPLES: "실시예 초안",
-    DraftSection.CLAIMS: "청구범위",
+    DraftSection.CLAIMS: "청구항 초안용 근거 골격(법률 문장화 전)",
 }
 
 
@@ -172,6 +172,16 @@ def _add_title(document: DocumentType) -> None:
 
 
 def _add_claims(document: DocumentType, bundle: DraftBundle) -> None:
+    notice = document.add_paragraph()
+    notice.paragraph_format.space_after = Pt(10)
+    _font(
+        notice.add_run(
+            "아래 항목은 사용자 입력과 명세서 지원관계를 정리한 근거 골격이며, "
+            "출원용 청구항 문장이 아닙니다."
+        ),
+        size=9,
+        color="7A5500",
+    )
     for claim in bundle.claims:
         paragraph = document.add_paragraph()
         paragraph.paragraph_format.left_indent = Inches(0.12)
@@ -180,7 +190,9 @@ def _add_claims(document: DocumentType, bundle: DraftBundle) -> None:
         if claim.parent_number is None:
             text = f"{claim.number}. {claim.text}"
         else:
-            text = f"{claim.number}. 청구항 {claim.parent_number}에 있어서, {claim.text}"
+            text = (
+                f"{claim.number}. 종속 근거 골격(상위 {claim.parent_number}번 연결): {claim.text}"
+            )
         _font(paragraph.add_run(text), size=10.5)
 
 

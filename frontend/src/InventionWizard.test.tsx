@@ -183,6 +183,9 @@ describe("invention wizard", () => {
       screen.getByText(/검증된 대표 SMILES가 초안 생성에 필요합니다/),
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /구조·근거/ }));
+    expect(
+      screen.getByText(/독립항 근거 골격의 구조 한정으로 포함됩니다/),
+    ).toBeInTheDocument();
     const smiles = screen.getByLabelText("대표 구조 SMILES");
     expect(
       within(smiles.closest(".field-group") as HTMLElement).getByText(
@@ -201,8 +204,10 @@ describe("invention wizard", () => {
       ).getByText("선택 입력"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/현재 유형에서 구조는 선택 입력입니다/),
-    ).toBeInTheDocument();
+      screen.getAllByText(
+        /명세서의 제공 구조로만 표시되고 청구항 근거 골격에서는 제외됩니다/,
+      ),
+    ).toHaveLength(2);
   });
 
   it("connects every guided input to visible requirements, help, and examples", async () => {
@@ -692,7 +697,10 @@ describe("invention wizard", () => {
               { section: "examples", content: "[입력 필요]" },
               { section: "claims", content: "합성 해결수단" },
             ],
-            claims: [{ number: 1, parent_number: null, text: "합성 해결수단" }],
+            claims: [
+              { number: 1, parent_number: null, text: "합성 해결수단" },
+              { number: 2, parent_number: 1, text: "합성 추가 특징" },
+            ],
             review_required: true,
             prior_art_status: "not_searched",
           },
@@ -723,6 +731,17 @@ describe("invention wizard", () => {
       screen.getByRole("button", { name: "근거 기반 초안 생성" }),
     );
     expect(await screen.findByText("법률 검토 전 초안")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        name: "청구항 초안용 근거 골격(법률 문장화 전)",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/출원용 청구항 문장이 아닙니다/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("종속 근거 골격(상위 1번 연결): 합성 추가 특징"),
+    ).toBeInTheDocument();
     expect(screen.getAllByText("합성 해결수단").length).toBeGreaterThanOrEqual(
       2,
     );

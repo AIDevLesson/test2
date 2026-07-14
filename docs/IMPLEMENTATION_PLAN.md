@@ -4,7 +4,7 @@
 - 최초 작성일: 2026-07-12
 - 최종 수정일: 2026-07-14
 - 계획 범위: G1 PLAN부터 G9 COMPLETE 및 승인된 M7 post-MVP quality cycle
-- 근거: `PRD.md` v0.4, `docs/DECISIONS.md`, `docs/SECURITY.md`, `docs/ARCHITECTURE.md`, `docs/TEST_PLAN.md`
+- 근거: `PRD.md` v0.5, `docs/DECISIONS.md`, `docs/SECURITY.md`, `docs/ARCHITECTURE.md`, `docs/TEST_PLAN.md`
 
 ## 1. 실행 원칙
 
@@ -169,7 +169,7 @@ PRD ID 없이 MVP에서 제외되는 로그인·권한, 실제 외부 AI, 공동
 | M5 Security | TASK-009 security-hardening | loopback, no-egress, logging, error, 금지 기능 부재 | P-08, FR-704~FR-706, NFR-003, NFR-008, NFR-009, EX-016, EX-018, SC-009, AC-017, AC-019~AC-021 | security integration·secret audit |
 | M6 Audit | TASK-010 mvp-e2e-audit | core E2E, performance update, a11y, responsive, build, traceability | 모든 Included·Partial 적용 범위 | 전체 gate, requirement audit |
 | M7 Quality | TASK-011 input-clarity-red-team — Done | 입력 필수성·도움말·검토·오류 명료화, 데이터 유실·접근성·모바일 hardening | FR-001~FR-008 적용 부분, FR-101, FR-102, FR-105, FR-504~FR-507 적용 부분, NFR-005~NFR-007, DEC-025 | component·a11y·responsive·full regression 통과 |
-| M7 Quality | TASK-012 grounded-draft-quality — Ready | 입력 근거를 보존하는 명세서 문단·발명 유형별 claim과 서면 support 개선 | FR-101~FR-105, FR-301~FR-306, NFR-001~NFR-003, DEC-015, DEC-016 | provider·claim·anti-fabrication·DOCX regression |
+| M7 Quality | TASK-012 grounded-draft-quality — Done | Unicode code-point exact 입력 근거를 보존하는 명세서, 발명 유형별 claim 근거 골격, 서면 support와 generation readiness 개선 | FR-101~FR-105, FR-301~FR-306, FR-402, FR-408, FR-501~FR-505, FR-601~FR-604, FR-701~FR-703, NFR-001~NFR-003, NFR-007, NFR-012, DEC-015, DEC-016, DEC-024~DEC-027, APG-003 | CT-MOCK-004~006, UT-AF-007~009, UT-CLAIM-007~009, UT-INPUT-003, UT-PROV-003, UT-PERF-004, IT-API-005~006, IT-DOCX-008·010, E2E-STRUCT-001, full gate·독립 재감사 통과 |
 | M7 Quality | TASK-013 generation-version-pinning — Planned | 기존 validated run의 provider/template/schema version 고정과 재구성 불변성 | NFR-002, NFR-007, NFR-012, DEC-007, DEC-016 | migration·persistence·generation integration |
 
 ## 4. 의존성과 실행 순서
@@ -195,6 +195,7 @@ TASK-001
 - DOCX는 validated draft와 structure image 계약이 완성된 뒤 구현한다.
 - Security hardening은 설계가 처음부터 적용되지만 repository-wide 부재·egress 검증은 기능 완성 후 수행한다.
 - TASK-010은 새 기능을 추가하지 않고 audit에서 확인된 bounded Critical/High만 수정한다.
+- APG-003 선택지 1은 DEC-027로 승인됐다. TASK-012 checkpoint는 전체 검증 뒤 만들되 곧바로 `main`에 반영하지 않는다. TASK-013에서 기존 row의 v1 backfill과 v1/v2 고정 재생성을 검증한 뒤 두 task를 함께 local `main`에 fast-forward한다.
 
 ## 5. TASK별 상세 계획
 
@@ -289,17 +290,18 @@ TASK-001
 
 ### TASK-012 — 근거 기반 명세서·청구항 품질
 
-- Status: Ready
-- In scope: 입력 사실을 단순 재출력하지 않는 7개 절 구성, 발명 유형별 보수적 청구항, 명세서 support, 수행 사실과 계획 분리, anti-fabrication 정밀도
-- Tests: mock provider, claim support, anti-fabrication, API·DOCX 회귀
-- Rollback: TASK-012 단일 local commit
-- Stop: 사용자 입력 밖 기술·특허 사실 또는 핵심 청구항 정책을 결정해야 하는 경우
+- Status: Done — APG-003 Option 1 Applied
+- In scope: 입력 사실을 중립 구조로 분리하는 7개 절, 발명 유형별 법률 문장화 전 claim 근거 골격, JSON decoding 후 정규화하지 않은 Unicode code-point exact 명세서 support, 수행 사실과 계획·예상/실측 분리, anti-fabrication 정밀도, capacity·semantic·승인 blocker
+- Tests: CT-MOCK-004~006, UT-AF-007~009, UT-CLAIM-007~009, UT-INPUT-003, UT-PROV-003, UT-PERF-004, IT-API-005~006, IT-DOCX-008·010과 전체 gate
+- Integration: DEC-027 배치 정책, 전체 gate와 독립 재감사를 통과했다. 이 task checkpoint commit만 만들고 TASK-013 완료 전 local `main` fast-forward는 금지한다.
+- Rollback: TASK-013의 version manifest·v1 backfill 호환 계약과 함께 수행하며 사용자 DB·사건·artifact를 삭제하지 않음
+- Stop: 사용자 입력 밖 기술·특허 사실 또는 추가 핵심 청구항 정책을 결정해야 하는 경우
 
 ### TASK-013 — Generation version pinning
 
 - Status: Planned
-- In scope: validated run에 provider/template/schema version을 불변 저장하고 과거 run 재구성에 당시 version만 사용
-- Tests: 비파괴 migration, persistence, generation reconstruction과 DOCX 회귀
+- In scope: validated run에 provider kind/version, draft template version, claim template version, output schema version을 불변 저장하고 과거 run 재구성에 당시 version만 사용. 기존 row는 v1으로 비파괴 backfill하고 미지원 version은 fail-closed
+- Tests: IT-DB-004, IT-GEN-001, IT-DOCX-009를 포함한 비파괴 migration, persistence, v1/v2 generation reconstruction과 DOCX 회귀
 - Rollback: 코드와 forward migration commit을 되돌리되 사용자 DB 삭제·reset은 하지 않음
 - Stop: destructive migration 또는 승인되지 않은 provider/architecture 변경 필요
 
@@ -382,3 +384,4 @@ TASK-010과 G8 audit의 추가 조건:
 |---|---|---|
 | 2026-07-12 | 167개 PRD ID와 10개 TASK를 연결한 최초 구현 계획 | Codex |
 | 2026-07-14 | 승인된 M7 quality cycle의 TASK-011~013과 TASK-011 완료 증거 추가 | Codex |
+| 2026-07-14 | TASK-012 APG-003 차단 상태와 TASK-013 완료 후 두 checkpoint 동시 local main 통합 규칙 추가 | Codex |

@@ -1,8 +1,19 @@
 from __future__ import annotations
 
-from uuid import uuid4
+from typing import Any, cast
+from uuid import UUID, uuid4
 
+import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from patentpilot.application.services import ApplicationServices
+from patentpilot.domain import DraftBundle, InputFieldReference, InputSnapshot, RunStatus
+
+
+class ExplodingDraftProvider:
+    def generate(self, snapshot: InputSnapshot, *, run_id: UUID) -> DraftBundle:
+        del snapshot, run_id
+        raise RuntimeError("synthetic internal provider failure")
 
 
 def _ready_inputs(title: str = "합성 OLED 조성물") -> dict[str, object]:
@@ -15,6 +26,34 @@ def _ready_inputs(title: str = "합성 OLED 조성물") -> dict[str, object]:
         "solution": "합성 해결수단",
         "inventive_features": ["합성 발명 특징"],
     }
+
+
+def _claim_structure_references(bundle: DraftBundle) -> tuple[InputFieldReference, ...]:
+    reference_groups = (
+        *(
+            tuple(limitation.support_references)
+            for claim in bundle.claims
+            for limitation in claim.limitations
+        ),
+        *(
+            tuple(limitation.provenance.source_references)
+            for claim in bundle.claims
+            for limitation in claim.limitations
+        ),
+        *(tuple(claim.provenance.source_references) for claim in bundle.claims),
+        tuple(bundle.blocks[-1].provenance.source_references),
+        *(
+            tuple(assertion.provenance.source_references)
+            for assertion in bundle.blocks[-1].assertions
+        ),
+    )
+    return tuple(
+        reference
+        for references in reference_groups
+        for reference in references
+        if isinstance(reference, InputFieldReference)
+        and reference.field_path == "/representative_smiles"
+    )
 
 
 def test_partial_case_create_list_detail_and_full_replacement_update(
@@ -94,11 +133,24 @@ def test_ready_case_generates_validated_draft_and_downloadable_docx(
     assert body["provider"] == "mock"
     assert body["status"] == "validated"
     assert len(body["draft"]["blocks"]) == 8
+    assert body["draft"]["blocks"][1]["content"] == (
+        "사용자 제공 기술분야\n합성 OLED 조성물 기술분야"
+    )
+    assert body["draft"]["blocks"][4]["content"] == "\n".join(
+        (
+            "사용자 제공 발명 아이디어",
+            "합성 조성물 발명 아이디어",
+            "사용자 제공 해결수단",
+            "합성 해결수단",
+            "사용자 제공 핵심 발명 특징",
+            "합성 발명 특징",
+        )
+    )
     assert body["draft"]["claims"] == [
         {
             "number": 1,
             "parent_number": None,
-            "text": "합성 해결수단",
+            "text": "독립항 근거 골격(법률 문장화 전) — 발명 유형: 조성물\n합성 해결수단",
         },
         {
             "number": 2,
@@ -143,6 +195,35 @@ def test_ready_case_generates_validated_draft_and_downloadable_docx(
     assert exported.json()["draft"] == body["draft"]
 
 
+def test_unexpected_provider_failure_closes_the_pending_run(
+    client: TestClient,
+    state_headers: dict[str, str],
+    uow_factory: Any,
+    monkeypatch: Any,
+) -> None:
+    created = client.post(
+        "/api/v1/cases",
+        json={"inputs": _ready_inputs()},
+        headers=state_headers,
+    )
+    case_id = created.json()["case"]["case_id"]
+    services = cast(FastAPI, client.app).state.application_services
+    assert isinstance(services, ApplicationServices)
+    monkeypatch.setattr(services.generations, "_provider", ExplodingDraftProvider())
+
+    response = client.post(
+        f"/api/v1/cases/{case_id}/generations",
+        json={"expected_version": 1},
+        headers=state_headers,
+    )
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "GENERATION_FAILED"
+    runs = tuple(uow_factory.store.runs.values())
+    assert len(runs) == 1
+    assert runs[0].status is RunStatus.VALIDATION_FAILED
+
+
 def test_generation_readiness_and_not_found_errors_are_safe(
     client: TestClient,
     state_headers: dict[str, str],
@@ -170,6 +251,206 @@ def test_generation_readiness_and_not_found_errors_are_safe(
     assert missing_case.json()["error"]["code"] == "CASE_NOT_FOUND"
     assert missing_run.status_code == 404
     assert missing_run.json()["error"]["code"] == "GENERATION_RUN_NOT_FOUND"
+
+
+@pytest.mark.parametrize("invention_type", ["composition", "performance_improvement"])
+def test_optional_structure_is_specification_only_and_exports(
+    client: TestClient,
+    state_headers: dict[str, str],
+    invention_type: str,
+) -> None:
+    inputs = _ready_inputs()
+    inputs["invention_type"] = invention_type
+    inputs["structure"] = {"smiles": "CCO"}
+    created = client.post(
+        "/api/v1/cases",
+        json={"inputs": inputs},
+        headers=state_headers,
+    )
+
+    assert created.status_code == 201
+    body = created.json()
+    assert body["case"]["status"] == "ready"
+    assert body["readiness"] == {
+        "can_generate": True,
+        "findings": [],
+    }
+
+    generated = client.post(
+        f"/api/v1/cases/{body['case']['case_id']}/generations",
+        json={"expected_version": 1},
+        headers=state_headers,
+    )
+    assert generated.status_code == 202
+    draft = generated.json()["draft"]
+    solution = next(block for block in draft["blocks"] if block["section"] == "solution")
+    assert "사용자 제공 대표 구조 SMILES\nCCO" in solution["content"]
+    assert all("CCO" not in claim["text"] for claim in draft["claims"])
+    services = cast(FastAPI, client.app).state.application_services
+    assert isinstance(services, ApplicationServices)
+    view = services.generations.get(UUID(generated.json()["run_id"]))
+    assert view.draft is not None
+    assert _claim_structure_references(view.draft) == ()
+
+    artifact = client.post(
+        f"/api/v1/generations/{generated.json()['run_id']}/artifacts/docx",
+        json={},
+        headers=state_headers,
+    )
+    assert artifact.status_code == 201
+    downloaded = client.get(artifact.json()["download_path"])
+    assert downloaded.status_code == 200
+    assert downloaded.content.startswith(b"PK")
+
+
+def test_optional_structure_equal_to_solution_keeps_api_source_roles_separate(
+    client: TestClient,
+    state_headers: dict[str, str],
+) -> None:
+    inputs = _ready_inputs()
+    inputs["solution"] = "CCO"
+    inputs["structure"] = {"smiles": "CCO"}
+    created = client.post(
+        "/api/v1/cases",
+        json={"inputs": inputs},
+        headers=state_headers,
+    )
+    generated = client.post(
+        f"/api/v1/cases/{created.json()['case']['case_id']}/generations",
+        json={"expected_version": 1},
+        headers=state_headers,
+    )
+
+    assert generated.status_code == 202
+    assert any("CCO" in claim["text"] for claim in generated.json()["draft"]["claims"])
+    services = cast(FastAPI, client.app).state.application_services
+    assert isinstance(services, ApplicationServices)
+    view = services.generations.get(UUID(generated.json()["run_id"]))
+    assert view.draft is not None
+    assert _claim_structure_references(view.draft) == ()
+    structure_limitation = view.draft.claims[0].limitations[0]
+    assert structure_limitation.text == "CCO"
+    assert isinstance(structure_limitation.support_references[0], InputFieldReference)
+    assert structure_limitation.support_references[0].field_path == "/solution"
+
+
+def test_claim_feature_capacity_blocks_before_pending_run(
+    client: TestClient,
+    state_headers: dict[str, str],
+    uow_factory: Any,
+) -> None:
+    inputs = _ready_inputs()
+    inputs["inventive_features"] = [f"합성 특징 {index}" for index in range(30)]
+    created = client.post(
+        "/api/v1/cases",
+        json={"inputs": inputs},
+        headers=state_headers,
+    )
+
+    assert created.status_code == 201
+    body = created.json()
+    assert body["readiness"]["can_generate"] is False
+    finding = next(
+        item
+        for item in body["readiness"]["findings"]
+        if item["code"] == "GENERATION_CAPACITY_EXCEEDED"
+    )
+    assert finding["field_path"] == "/inputs/inventive_features"
+    assert finding["severity"] == "high"
+    assert finding["dispositions"] == ["generation_blocked"]
+
+    blocked = client.post(
+        f"/api/v1/cases/{body['case']['case_id']}/generations",
+        json={"expected_version": 1},
+        headers=state_headers,
+    )
+    assert blocked.status_code == 409
+    assert blocked.json()["error"]["code"] == "GENERATION_NOT_READY"
+    assert any(
+        item["code"] == "GENERATION_CAPACITY_EXCEEDED"
+        and item["field_path"] == "/inputs/inventive_features"
+        and item["severity"] == "high"
+        for item in blocked.json()["findings"]
+    )
+    assert tuple(uow_factory.store.runs.values()) == ()
+
+
+def test_assertion_capacity_blocks_before_pending_run(
+    client: TestClient,
+    state_headers: dict[str, str],
+    uow_factory: Any,
+) -> None:
+    inputs = _ready_inputs()
+    inputs["technical_field"] = "\n".join(
+        f"OLED 조성물 기술분야 근거 {index}" for index in range(50)
+    )
+    created = client.post(
+        "/api/v1/cases",
+        json={"inputs": inputs},
+        headers=state_headers,
+    )
+
+    assert created.status_code == 201
+    body = created.json()
+    assert body["readiness"]["can_generate"] is False
+    finding = next(
+        item
+        for item in body["readiness"]["findings"]
+        if item["code"] == "GENERATION_CAPACITY_EXCEEDED"
+    )
+    assert finding["field_path"] == "/inputs/technical_field"
+    assert finding["severity"] == "high"
+    assert finding["dispositions"] == ["generation_blocked"]
+
+    blocked = client.post(
+        f"/api/v1/cases/{body['case']['case_id']}/generations",
+        json={"expected_version": 1},
+        headers=state_headers,
+    )
+
+    assert blocked.status_code == 409
+    assert blocked.json()["error"]["code"] == "GENERATION_NOT_READY"
+    assert any(
+        item["code"] == "GENERATION_CAPACITY_EXCEEDED"
+        and item["field_path"] == "/inputs/technical_field"
+        and item["severity"] == "high"
+        for item in blocked.json()["findings"]
+    )
+    assert tuple(uow_factory.store.runs.values()) == ()
+
+
+def test_max_ready_performance_rows_generate_successfully(
+    client: TestClient,
+    state_headers: dict[str, str],
+) -> None:
+    inputs = _ready_inputs()
+    inputs["performance_data"] = [
+        {
+            "metric": "efficiency",
+            "value": index + 1,
+            "unit": "%",
+            "sample_label": f"시료 {index}",
+        }
+        for index in range(49)
+    ]
+    created = client.post(
+        "/api/v1/cases",
+        json={"inputs": inputs},
+        headers=state_headers,
+    )
+
+    assert created.status_code == 201
+    body = created.json()
+    assert body["readiness"]["can_generate"] is True
+
+    generated = client.post(
+        f"/api/v1/cases/{body['case']['case_id']}/generations",
+        json={"expected_version": 1},
+        headers=state_headers,
+    )
+
+    assert generated.status_code == 202
+    assert generated.json()["status"] == "validated"
 
 
 def test_list_pagination_is_bounded(

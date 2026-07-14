@@ -2,9 +2,10 @@
 
 - 문서 상태: Active
 - 최초 작성일: 2026-07-12
-- 최종 수정일: 2026-07-12
-- 관련 결정: DEC-001~DEC-024
-- 관련 아키텍처: ARCH-001~ARCH-011
+- 최종 수정일: 2026-07-14
+- 관련 결정: DEC-001~DEC-027
+- 관련 승인 게이트: APG-003 (Accepted — Option 1)
+- 관련 아키텍처: ARCH-001~ARCH-012
 - 보안 기준: SEC-001~SEC-033, AF-001~AF-009
 
 ## 1. 목적
@@ -61,11 +62,14 @@
 |---|---|---|
 | UT-INPUT-001 | 필수 입력, 선택 입력, 길이 제한과 누락 상태 | FR-001~FR-006, EX-001, U-002, U-003 |
 | UT-INPUT-002 | 관할=`KR`, 언어=`ko`, 전략=`registrability_first` 외 값 거부 | FR-004, FR-005, FR-104, DEC-001, DEC-002 |
+| UT-INPUT-003 | 저장 한도와 generation·claim assertion 한도를 분리하고, 단일 section·성능 block의 총 50 assertion 허용/51 assertion 차단 경계를 실제 원인 field에 귀속 | FR-105, FR-701~FR-703, NFR-007, DEC-024 |
 | UT-PROV-001 | 사용자 입력은 `user_confirmed`, template 문구는 `model_suggested`, 누락은 `missing_input` | DEC-016, NFR-012 |
 | UT-PROV-002 | 사용자 입력 특허번호가 `source_grounded`로 자동 승격되지 않음 | FR-204, SC-005 |
+| UT-PROV-003 | JSON decoding 후 정규화하지 않은 Unicode code-point exact 원문과 NFKC 동치 변형을 구분하고 exact source만 support로 인정 | NFR-001, NFR-012, DEC-016, DEC-026 |
 | UT-PERF-001 | 성능값 부재 시 출력에 실제 수치 없음 | FR-006, FR-504, EX-006, SC-004, AC-012 |
 | UT-PERF-002 | 사용자 실제값 입력 후 관련 효과·실시예만 재생성되고 source reference 유지 | FR-007, FR-505, FR-507, SC-011, AC-013 |
 | UT-PERF-003 | 충돌하는 단위·조건 입력 시 generation/export 차단 | EX-008, AC-013 |
+| UT-PERF-004 | CIE x/y 입력 순서와 무관하게 의미상 x→y 출력·row provenance를 유지 | FR-504, NFR-002, NFR-012 |
 
 ### 5.2 구조
 
@@ -76,7 +80,7 @@
 | UT-STRUCT-003 | canonical 중복 검출과 구조 ID 일관성 | FR-405, SC-007, AC-010 |
 | UT-STRUCT-004 | PNG가 디코딩 가능하고 사용자 source·hash와 연결 | FR-406~FR-408, SC-002 |
 | UT-STRUCT-005 | RDKit 성공 결과를 합성 가능·성능·특허 지원으로 표현하지 않음 | DEC-020, SEC-022 |
-| UT-STRUCT-006 | 최종 구조가 하나 이상의 유효 claim ID와 연결되고 연결 claim의 support graph가 입력까지 도달 | FR-408, SC-002, AC-009 |
+| UT-STRUCT-006 | 발명 유형에서 파생한 구조 역할을 검증한다. `/representative_smiles`의 `claim_limitation` 역할은 독립항 1의 유효 support graph를 통해 입력까지 도달한다. `specification_only` 역할은 exact current source가 비청구항 명세서에 있고 claim limitation support/provenance, claim·claim-block provenance와 claim assertion reference가 0이며, 동일 문자열의 다른 source path는 별도로 허용한다 | FR-408, SC-002, AC-009, DEC-027 |
 | ST-STRUCT-001 | 신규 구조 자동 생성·치환 조합 열거 경로 부재 | FR-401 후속 범위, DEC-015 |
 
 ### 5.3 Mock generation과 anti-fabrication
@@ -86,12 +90,18 @@
 | CT-MOCK-001 | 동일 snapshot과 template version의 결과가 동일 | ARCH-005, NFR-002 |
 | CT-MOCK-002 | 정확히 승인된 7개 명세서 절과 청구항 block을 schema로 반환 | DEC-003, DEC-004, FR-301, FR-302 |
 | CT-MOCK-003 | 생성 필수 입력을 갖춘 snapshot에서 누락된 선택 입력은 `[입력 필요]`와 `missing_input`으로 남김. 완전 빈 사건은 DEC-024에 따라 생성 전에 차단 | FR-105, FR-703, DEC-024 |
+| CT-MOCK-004 | 각 절의 versioned label, exact user clause와 field별 provenance가 일치 | FR-101~FR-105, DEC-016, DEC-026 |
+| CT-MOCK-005 | 기대 효과·실제 측정값·실제 수행 절차를 분리하고 계획·추정 합성 절차는 차단 | FR-501, FR-504, DEC-015, DEC-019, DEC-026 |
+| CT-MOCK-006 | 능동·수동 미래 합성, 완료 결과, 법률 결론 동의어를 차단하고 중립 검토 문구는 허용 | FR-105, NFR-001, DEC-014, DEC-015, DEC-026 |
 | UT-AF-001 | 사용자 입력에 없는 특허번호 패턴 차단 | FR-204, NFR-001, SC-005, AF-001 |
 | UT-AF-002 | source reference 없는 효율·전압·색좌표·수명·수율·분석값 차단 | FR-504, SC-004, AF-002 |
 | UT-AF-003 | 수행 근거 없는 실시·측정·입증 단정 차단 | DEC-015, AF-003 |
 | UT-AF-004 | 검색하지 않은 배경을 선행기술 없음 또는 확인 완료로 표현하면 차단 | FR-206, EX-009, AF-004 |
 | UT-AF-005 | schema-invalid mock 출력은 임의 보정 없이 실패 | EX-013, FR-704, AC-017 |
 | UT-AF-006 | source 없는 메커니즘·정성 성능·인과·법률 주장을 차단하고 mock 문구가 형식화 allowlist 안에 있음 | FR-105, FR-205, NFR-001, AF-009 |
+| UT-AF-007 | 불확실한 기대 효과는 exact source로 보존하되 불확실한 계획은 수행 사실 support로 사용할 수 없음 | DEC-015, DEC-019, AF-003, AF-009 |
+| UT-AF-008 | multi-clause kind 분류와 중립 신규성 문구의 법률 결론 오탐 방지, 실제 법률 결론 차단 | DEC-014, DEC-015, AF-009 |
+| UT-AF-009 | active future/modal procedure, 완료 결과 직접목적어형과 특허 적격·진보성·비자명 결론 변형 차단 | DEC-014, DEC-015, DEC-019, AF-003, AF-009 |
 | CT-PRIOR-001 | UI·draft·DOCX model이 `prior_art_status=not_searched`와 사용자 입력 기반 고지를 항상 포함 | FR-206, EX-009 적용 경계, PDEC-003 |
 
 ### 5.4 청구항과 support
@@ -104,6 +114,9 @@
 | UT-CLAIM-004 | 등록 가능성 우선 metadata가 전체 draft·claim에 일치 | FR-103, FR-104, FR-306, SC-008, AC-004 |
 | UT-CLAIM-005 | 존재하지 않는 앞선 항 참조와 순환 dependency 차단 | FR-305, AC-016 |
 | UT-CLAIM-006 | support graph의 cycle, dangling, wrong-case와 model-suggested-only leaf 차단 | FR-303, FR-305, NFR-012, SEC-024 |
+| UT-CLAIM-007 | claim text·block content·claim/block provenance와 비청구항 명세서 support를 exact 비교 | FR-303~FR-305, NFR-001, NFR-012, DEC-026 |
+| UT-CLAIM-008 | 4개 발명 유형 label과 정규화 중복 차단, 필수 구조 유형의 `/representative_smiles` 독립항 1회 배치, 선택 구조 유형의 same-source claim limitation·claim/claim-block provenance·assertion 제외와 위조 배치·명세서 누락 bundle 차단 | FR-102, FR-303~FR-305, DEC-024, DEC-027, APG-003 |
+| UT-CLAIM-009 | claim 산출을 법률 문장화 전 근거 골격으로 표시하고 출원용 청구항 문장 오인을 방지 | FR-303~FR-306, NFR-003, DEC-014, DEC-026 |
 
 ### 5.5 저장과 API
 
@@ -112,10 +125,14 @@
 | IT-DB-001 | 최초 Alembic migration이 빈 SQLite에 비파괴적으로 적용 | ARCH-003, DEC-009 |
 | IT-DB-002 | case → snapshot → run → findings → artifact 관계와 transaction rollback | NFR-002, NFR-012 |
 | IT-DB-003 | input snapshot immutable, case update version 증가 | ARCH-009, FR-507 |
+| IT-DB-004 | 기존 generation row를 v1 version manifest로 비파괴 backfill하고 신규 v2 row를 정확히 저장 | NFR-002, NFR-012, ARCH-005 |
+| IT-GEN-001 | validated/exported v1·v2 run을 각각 고정 version으로 재구성하고 미지원 version은 fail-closed | NFR-002, NFR-007, NFR-012, DEC-016 |
 | IT-API-001 | health/runtime에 mock·KR·ko·prior-art not-searched·external disabled 표시 | DEC-001, DEC-002, DEC-007, PDEC-003 |
 | IT-API-002 | CRUD와 generation 상태 전이의 정상·409·404·422 응답 | FR-701~FR-704 |
 | IT-API-003 | API 오류에 사건 본문·경로·stack trace 없음 | NFR-008, SEC-018 |
 | IT-API-004 | Host·Origin·CORS와 no-store 보안 헤더 | SEC-001~SEC-004 |
+| IT-API-005 | 조성물·성능 개선의 검증된 선택 SMILES 사건이 ready·validated generation·DOCX export를 완료하고, 명세서에는 구조가 있으나 claim에는 `representative_smiles` role/reference가 없음. 동일 문자열의 별도 `solution` support는 허용 | FR-701~FR-703, DEC-024, DEC-027, APG-003 |
+| IT-API-006 | claim·assertion capacity 초과를 field-level High finding, HTTP 409, run 0건으로 차단하고 최대 허용 성능 block은 validated generation까지 완료 | FR-105, FR-701~FR-703, NFR-007 |
 
 ### 5.6 단계형 UI
 
@@ -124,7 +141,7 @@
 | CT-FORM-001 | 한국어 label, help, validation message와 단계 진행 | DEC-002, DEC-005, NFR-005, NFR-006 |
 | CT-FORM-002 | 템플릿·업로드 없이 사건 시작 가능 | FR-008, AC-001 |
 | CT-FORM-003 | Ketcher와 SMILES fallback 값이 서버 schema에 일관되게 전달 | FR-001, DEC-020 |
-| CT-FORM-004 | 모든 입력의 visible label, 생성 필수·유형별 필수·선택 구분, 목적·작성법·예시가 `aria-describedby`로 연결되고 예시는 값으로 주입되지 않음 | DEC-005, DEC-024, DEC-025, NFR-005, NFR-006 |
+| CT-FORM-004 | 모든 입력의 visible label, 생성 필수·유형별 필수·선택 구분, 목적·작성법·예시와 대표 구조의 claim 배치가 `aria-describedby`로 연결되고 예시는 값으로 주입되지 않음 | DEC-005, DEC-024, DEC-025, DEC-027, NFR-005, NFR-006 |
 | CT-FORM-005 | 발명 특징의 공백·줄바꿈 보존, dirty 사건 전환 확인, 저장 중 편집 잠금으로 입력 유실 방지 | DEC-025, NFR-006, NFR-007 |
 | CT-FORM-006 | 실제 수행 합성정보·예상 효과·확인 성능을 구분하고 숫자 inline 검증, 한국어 지표·시료·조건 검토를 제공 | FR-504, FR-505, FR-507, DEC-015, DEC-019, DEC-025 |
 | CT-FORM-007 | 전체 입력 요약, 필수 완성도, field별 backend blocker와 비차단 red-team 품질 위험이 수정 단계로 연결 | FR-105, FR-703, DEC-016, DEC-024, DEC-025 |
@@ -144,6 +161,9 @@
 | IT-DOCX-005 | 생성·임베딩·package 검사 실패 시 completed artifact 없음 | EX-015, SEC-029 |
 | IT-DOCX-006 | UUID filename, output root containment, reparse-point 거부, atomic finalize와 안전한 download header | SEC-032 |
 | IT-DOCX-007 | 외부 선행기술 조사 미수행·사용자 입력 기반 고지 존재 | FR-206, CT-PRIOR-001 |
+| IT-DOCX-008 | structured label과 exact 사용자 입력이 validated draft와 DOCX에서 동일하게 유지된다. 선택 구조의 exact 값과 current source는 비청구항 명세서에, 이미지는 DOCX embedded media에 존재한다. `/representative_smiles` role/reference는 claim limitation support/provenance, claim·claim-block provenance와 claim assertion에서 제외하고 동일 문자열의 다른 source path는 허용한다 | FR-301~FR-305, FR-402, FR-408, FR-601~FR-604, NFR-012, DEC-026, DEC-027 |
+| IT-DOCX-009 | 과거 run의 DOCX가 pinned generation version과 동일하고 미지원 version은 export되지 않음 | NFR-002, NFR-012, IT-GEN-001 |
+| IT-DOCX-010 | claim section을 법률 문장화 전 근거 골격으로 명시하고 출원용 청구항 문장이 아님을 고지 | FR-603, NFR-003, DEC-014, DEC-026 |
 | QA-DOCX-001 | 렌더링된 페이지에서 한글·구조·줄바꿈 시각 확인 | NFR-004, AC-014, AC-015 |
 | QA-DOCX-002 | Microsoft Word가 설치된 검증 환경에서 COM open·repaginate·close smoke | FR-601, NFR-004 |
 
@@ -178,6 +198,7 @@
 | E2E-PERF-001 | 성능값 없는 초안 → synthetic 실제값 추가 → 재생성 | 최초 출력에 수치가 없고 두 번째 출력에 입력값만 반영 |
 | E2E-RESUME-001 | 사건 저장 → 페이지 재로딩 → 로컬 사건 재개 | DB 저장 값과 provenance 유지, browser storage 미사용 |
 | E2E-WARNING-001 | draft review와 DOCX 첫 페이지 확인 | 법률·특허 전문가 검토 전 초안 경고 표시 |
+| E2E-STRUCT-001 | 조성물·성능 개선의 선택 SMILES 저장 → 검증 → 생성 → DOCX 다운로드 (`NFR-012`) | 명세서에는 exact current source, embedded media에는 구조가 있고 claim에는 `representative_smiles` role/reference가 없으며 외부 요청 없음 |
 
 ## 6. 접근성·반응형
 
@@ -204,36 +225,36 @@
 
 | Active requirement IDs | Test evidence |
 |---|---|
-| `P-01` | CT-MOCK-002, E2E-CORE-001 |
-| `P-02`~`P-05` | UT-CLAIM-001~006, E2E-CORE-001 |
-| `P-06` | UT-PERF-001~003, E2E-PERF-001 |
-| `P-07` | IT-DOCX-001~007, QA-DOCX-001~002 |
+| `P-01` | CT-MOCK-002, CT-MOCK-004~005, E2E-CORE-001 |
+| `P-02`~`P-05` | UT-CLAIM-001~009, E2E-CORE-001 |
+| `P-06` | UT-PERF-001~004, E2E-PERF-001 |
+| `P-07` | IT-DOCX-001~010, QA-DOCX-001~002 |
 | `P-08` | E2E-BLOCK-001, ST-SCOPE-001 |
 | `FR-001`~`FR-003` | UT-INPUT-001, UT-STRUCT-001~006, CT-MOCK-002 |
 | `FR-004`~`FR-008` | UT-INPUT-002, UT-PERF-001~003, CT-FORM-001~002, E2E-PERF-001 |
 | `FR-010` | AUDIT-SCOPE-001, AUDIT-DEC-001 |
-| `FR-101`~`FR-105` | CT-MOCK-001~003, UT-AF-001~006, UT-CLAIM-004 |
-| `FR-204`~`FR-206` | UT-AF-001, UT-AF-004, UT-AF-006, CT-PRIOR-001, IT-DOCX-007 |
-| `FR-301`~`FR-306` | CT-MOCK-002, UT-CLAIM-001~006, IT-DOCX-001 |
-| `FR-402`~`FR-408` | UT-STRUCT-001~006, ST-STRUCT-001, IT-DOCX-002 |
-| `FR-501`~`FR-505`, `FR-507` | UT-PERF-001~003, CT-MOCK-002~003, UT-AF-002~003, E2E-PERF-001 |
-| `FR-601`~`FR-606` | IT-DOCX-001~007, QA-DOCX-001~002 |
-| `FR-701`, `FR-702`~`FR-706` | IT-API-002, E2E-BLOCK-001, ST-EGRESS-001~002, ST-SCOPE-001 |
-| `NFR-001`~`NFR-003` | UT-AF-001~006, UT-STRUCT-003, UT-CLAIM-001~006, IT-DB-002 |
-| `NFR-004`~`NFR-006` | IT-DOCX-001~007, QA-DOCX-001~002, CT-FORM-001~003 |
-| `NFR-007`~`NFR-009` | UT-CLAIM-004, ST-LOG-001, ST-EGRESS-001~002, ST-CONFIG-001 |
-| `NFR-010`~`NFR-012` | AUDIT-DOC-001, IT-DB-002~003, UT-PROV-001~002, UT-CLAIM-006, AUDIT-REQ-001 |
+| `FR-101`~`FR-105` | UT-INPUT-003, CT-MOCK-001~006, UT-AF-001~009, UT-CLAIM-004, UT-CLAIM-007~009, IT-API-006 |
+| `FR-204`~`FR-206` | UT-AF-001, UT-AF-004, UT-AF-006~009, CT-PRIOR-001, IT-DOCX-007 |
+| `FR-301`~`FR-306` | CT-MOCK-002, CT-MOCK-004~006, UT-CLAIM-001~009, IT-DOCX-001, IT-DOCX-008, IT-DOCX-010 |
+| `FR-402`~`FR-408` | UT-STRUCT-001~006, ST-STRUCT-001, UT-CLAIM-008, IT-API-005, IT-DOCX-002, IT-DOCX-008, E2E-STRUCT-001 |
+| `FR-501`~`FR-505`, `FR-507` | UT-PERF-001~004, CT-MOCK-002~006, UT-AF-002~003, UT-AF-007~009, E2E-PERF-001 |
+| `FR-601`~`FR-606` | IT-DOCX-001~010, QA-DOCX-001~002 |
+| `FR-701`, `FR-702`~`FR-706` | UT-INPUT-003, IT-API-002, IT-API-005~006, E2E-BLOCK-001, ST-EGRESS-001~002, ST-SCOPE-001 |
+| `NFR-001`~`NFR-003` | UT-PROV-003, UT-AF-001~009, UT-STRUCT-003, UT-CLAIM-001~009, IT-DB-002, IT-DOCX-010 |
+| `NFR-004`~`NFR-006` | IT-DOCX-001~010, QA-DOCX-001~002, CT-FORM-001~003 |
+| `NFR-007`~`NFR-009` | UT-INPUT-003, UT-CLAIM-004, IT-API-006, IT-GEN-001, IT-DOCX-009, ST-LOG-001, ST-EGRESS-001~002, ST-CONFIG-001 |
+| `NFR-010`~`NFR-012` | AUDIT-DOC-001, IT-DB-002~004, UT-PROV-001~003, UT-PERF-004, UT-CLAIM-006~009, IT-GEN-001, IT-DOCX-008, E2E-STRUCT-001, AUDIT-REQ-001 |
 | `EX-001`~`EX-003` | UT-STRUCT-001~006, E2E-BLOCK-001 |
-| `EX-005`, `EX-006`, `EX-008` | UT-PERF-001~003, CT-MOCK-003, UT-AF-002~003 |
-| `EX-013`~`EX-018` | UT-AF-005~006, CT-FORM-002, IT-DOCX-005~006, ST-EGRESS-001, ST-SCOPE-001 |
-| `SC-001`~`SC-003` | UT-STRUCT-001~006, UT-CLAIM-001~006 |
+| `EX-005`, `EX-006`, `EX-008` | UT-PERF-001~003, CT-MOCK-003, CT-MOCK-005, UT-AF-002~003, UT-AF-007 |
+| `EX-013`~`EX-018` | UT-AF-005~008, CT-FORM-002, IT-DOCX-005~006, ST-EGRESS-001, ST-SCOPE-001 |
+| `SC-001`~`SC-003` | UT-STRUCT-001~006, UT-CLAIM-001~009 |
 | `SC-004`~`SC-006` | UT-AF-001~003, IT-DOCX-002~003 |
 | `SC-007`~`SC-011` | IT-DOCX-004, UT-CLAIM-004, ST-EGRESS-001, CT-FORM-002, E2E-PERF-001 |
 | `AC-001`~`AC-004` | CT-FORM-001~002, CT-MOCK-002, UT-CLAIM-004 |
-| `AC-007`, `AC-009`~`AC-017` | UT-STRUCT-003~006, UT-PERF-001~003, UT-CLAIM-001~006, IT-DOCX-001~007, E2E-BLOCK-001 |
+| `AC-007`, `AC-009`~`AC-017` | UT-STRUCT-003~006, UT-PERF-001~004, UT-CLAIM-001~009, IT-DOCX-001~010, E2E-BLOCK-001 |
 | `AC-018`~`AC-021` | E2E-CORE-001, E2E-WARNING-001, ST-EGRESS-001~002, ST-SCOPE-001 |
 | `U-002`, `U-003`, `U-005`, `U-007` | UT-INPUT-001~002, CT-MOCK-003, UT-AF-002~003, AUDIT-DEC-001 |
-| `U-011`~`U-013`, `U-015`, `U-016`, `U-019` | IT-DOCX-001~007, QA-DOCX-001~002, CT-PRIOR-001 |
+| `U-011`~`U-013`, `U-015`, `U-016`, `U-019` | IT-DOCX-001~010, QA-DOCX-001~002, CT-PRIOR-001 |
 | `U-023`~`U-027` | ST-CONFIG-001, ST-EGRESS-001~002, ST-GIT-001, AUDIT-DEC-001 |
 | `U-029`, `U-034`~`U-038`, `U-040`, `U-041` | E2E-WARNING-001, AUDIT-REQ-001, AUDIT-DEC-001, AUDIT-DOC-001, AUDIT-DEP-001 |
 
@@ -280,3 +301,5 @@ MVP audit에는 다음 증거가 필요하다.
 | 날짜 | 변경 | 작성자 |
 |---|---|---|
 | 2026-07-12 | 로컬 mock-only MVP 테스트 전략 최초 작성 | Codex |
+| 2026-07-14 | M7 grounded draft·claim 회귀, APG-003 API 차단과 TASK-013 version replay 계약 추가 | Codex |
+| 2026-07-14 | APG-003 승인 전 API 차단 이력과 선택지 1 승인 후 specification-only 생성·DOCX·E2E 계약을 구분 | Codex |

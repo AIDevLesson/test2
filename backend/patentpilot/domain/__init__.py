@@ -1,6 +1,14 @@
 """Public persistence-independent PatentPilot domain contract."""
 
-from patentpilot.domain.anti_fabrication import validate_anti_fabrication
+from patentpilot.domain.anti_fabrication import (
+    contains_completed_result_language,
+    contains_uncertain_source_language,
+    grounded_assertion_kinds,
+    grounded_source_assertion_count,
+    patent_identifier_occurrences,
+    split_grounded_clauses,
+    validate_anti_fabrication,
+)
 from patentpilot.domain.claim_support import validate_claim_support
 from patentpilot.domain.drafts import (
     DRAFT_REVIEW_WARNING,
@@ -152,7 +160,13 @@ __all__ = [
     "can_transition_run",
     "compute_canonical_sha256",
     "compute_structure_key_sha256",
+    "contains_completed_result_language",
+    "contains_uncertain_source_language",
     "detect_canonical_duplicates",
+    "grounded_assertion_kinds",
+    "grounded_source_assertion_count",
+    "patent_identifier_occurrences",
+    "split_grounded_clauses",
     "validate_anti_fabrication",
     "validate_claim_support",
     "validate_generation_readiness",

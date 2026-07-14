@@ -88,6 +88,278 @@ def test_neutral_structured_draft_has_no_anti_fabrication_finding(
     assert validate_anti_fabrication(snapshot, bundle) == ()
 
 
+@pytest.mark.parametrize(
+    "content",
+    [
+        "효율 향상이 예상된다",
+        "분석 결과 처리 속도를 개선할 것으로 기대된다",
+    ],
+)
+def test_uncertain_expected_effect_remains_exact_source_support(
+    snapshot_factory: Callable[..., InputSnapshot],
+    bundle_factory: Callable[..., DraftBundle],
+    content: str,
+) -> None:
+    snapshot = snapshot_factory(expected_effects=content)
+    assertion = TechnicalAssertion(
+        assertion_id=UUID(int=1001),
+        kind=AssertionKind.QUALITATIVE_PERFORMANCE,
+        text=content,
+        provenance=user_provenance(snapshot, "expected_effects"),
+    )
+    bundle = grounded_bundle(
+        bundle_factory,
+        snapshot,
+        changes={DraftSection.EFFECTS: model_text_change(content, (assertion,))},
+    )
+
+    assert validate_anti_fabrication(snapshot, bundle) == ()
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "The material will be synthesized later",
+        "We will synthesize compound A",
+        "We plan to synthesize compound A",
+        "화합물 A를 합성할 것이다",
+        "화합물 A를 합성하려 한다",
+        "화합물 A를 합성해 볼 것이다",
+        "We aim to synthesize compound A",
+        "We intend on synthesizing compound A",
+        "화합물 A의 합성을 추진한다",
+        "화합물 A의 합성을 시도할 예정이다",
+        "Synthesis of compound A is under consideration",
+        "Compound A is slated for synthesis",
+        "화합물 A를 합성을 목표로 한다",
+        "화합물 A의 합성을 고려한다",
+        "합성을 진행할 예정이다",
+        "합성을 준비 중이다",
+        "We hope to synthesize compound A",
+        "We propose the synthesis of compound A",
+        "We contemplate synthesizing compound A",
+        "Compound A is scheduled to be synthesized",
+        "Synthesis will occur next week",
+        "신규 화합물의 합성을 희망하며 기존 시료를 분석하였다",
+        "새 물질 제조를 염두에 두고 대조군을 측정하였다",
+        "합성을 보류한 채 기존 생성물을 확인하였다",
+        "Synthesis remains pending while sample B was measured",
+    ],
+)
+def test_uncertain_source_cannot_support_performed_work(
+    snapshot_factory: Callable[..., InputSnapshot],
+    bundle_factory: Callable[..., DraftBundle],
+    content: str,
+) -> None:
+    snapshot = snapshot_factory(synthesis_route=content)
+    assertion = TechnicalAssertion(
+        assertion_id=UUID(int=1002),
+        kind=AssertionKind.EXPERIMENTAL_FACT,
+        text=content,
+        provenance=user_provenance(snapshot, "synthesis_route"),
+    )
+    bundle = grounded_bundle(
+        bundle_factory,
+        snapshot,
+        changes={DraftSection.EXAMPLES: model_text_change(content, (assertion,))},
+    )
+
+    findings = validate_anti_fabrication(snapshot, bundle)
+    assert "AF-003" in {finding.rule_id for finding in findings}
+    assert "UNCERTAIN_PROCEDURE_NOT_ALLOWED" in {finding.code for finding in findings}
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "실험 결과 효율이 향상되었다",
+        "효율 향상을 확인하였다",
+        "The experiment confirmed higher efficiency",
+        "수명 연장이 확인됐다",
+        "시험에서 효율 향상이 관찰됐다",
+        "Measurements indicate improved lifetime",
+        "수명이 연장된 것으로 나타났다",
+        "효율이 상승했다",
+        "구동 전압이 저하되었다",
+        "Efficiency was higher",
+        "Measurements revealed a lifetime improvement",
+        "수율이 올랐다",
+        "효율이 좋아졌다",
+        "수명이 늘어났다",
+        "전압이 줄어들었다",
+        "수율이 증가한 것으로 나타났다",
+        "Lifetime became longer",
+        "The device showed better efficiency",
+        "Measurements documented longer lifetime",
+        "Lifetime exceeded the baseline",
+        "Efficiency proved superior",
+        "효율이 두 배가 되었다",
+        "수명은 기준보다 오래 유지되었다",
+        "The measured lifetime outperformed the reference",
+        "Voltage dropped below the baseline",
+        "The sample delivered superior efficiency",
+    ],
+)
+def test_completed_result_cannot_be_grounded_as_an_expected_effect(
+    snapshot_factory: Callable[..., InputSnapshot],
+    bundle_factory: Callable[..., DraftBundle],
+    content: str,
+) -> None:
+    snapshot = snapshot_factory(expected_effects=content)
+    assertion = TechnicalAssertion(
+        assertion_id=UUID(int=1005),
+        kind=AssertionKind.QUALITATIVE_PERFORMANCE,
+        text=content,
+        provenance=user_provenance(snapshot, "expected_effects"),
+    )
+    bundle = grounded_bundle(
+        bundle_factory,
+        snapshot,
+        changes={DraftSection.EFFECTS: model_text_change(content, (assertion,))},
+    )
+
+    findings = validate_anti_fabrication(snapshot, bundle)
+    assert "COMPLETED_RESULT_IN_EXPECTED_EFFECT" in {finding.code for finding in findings}
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "신규한 OLED 화합물",
+        "신규성 검토가 필요하다",
+        "FTO 검토가 필요하다",
+        "A freedom to operate review is required",
+        "An inventive feature is described",
+        "novelty requirement review is required",
+        "patent eligibility must be reviewed",
+        "진보성 검토가 필요하다",
+        "비자명성 여부는 검토가 필요하다",
+        "The compound constitutes a candidate for novelty review",
+        "This product avoids degradation",
+        "특허 허여 가능성을 검토한다",
+        "수명 연장 가능성을 평가한다",
+        "Measurements should test lifetime improvement",
+        "이 방법은 공정 안정화에 유효하다",
+        "특허성이 있는지 검토한다",
+        "신규성이 있는지 검토한다",
+        "진보성이 있는지 검토한다",
+        "침해 우려가 없는지 검토한다",
+        "특허 취득 가능성을 평가한다",
+    ],
+)
+def test_neutral_novelty_wording_is_not_a_legal_conclusion(
+    snapshot_factory: Callable[..., InputSnapshot],
+    bundle_factory: Callable[..., DraftBundle],
+    content: str,
+) -> None:
+    snapshot = snapshot_factory(expected_effects=content)
+    assertion = TechnicalAssertion(
+        assertion_id=UUID(int=1003),
+        kind=AssertionKind.MECHANISM,
+        text=content,
+        provenance=user_provenance(snapshot, "expected_effects"),
+    )
+    bundle = grounded_bundle(
+        bundle_factory,
+        snapshot,
+        changes={DraftSection.EFFECTS: model_text_change(content, (assertion,))},
+    )
+
+    assert validate_anti_fabrication(snapshot, bundle) == ()
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "본 화합물은 신규하다",
+        "이 조성물은 신규하다",
+        "신규성이 충분하다",
+        "The compound is novel",
+        "The composition is inventive",
+        "This compound meets the novelty requirement",
+        "This compound is patent-eligible",
+        "본 화합물은 진보적이다",
+        "이 조성물은 비자명하다",
+        "본 화합물은 새롭다",
+        "The compound has novelty",
+        "This compound does not violate patent rights",
+        "Freedom to operate is assured",
+        "특허 취득이 확실하다",
+        "The compound constitutes a novel invention",
+        "This product avoids infringement",
+        "특허 허여가 확정적이다",
+        "이 화합물은 특허 적격이다",
+        "특허 허여가 확정되었다",
+        "등록 가능성이 높다",
+        "Patentability is proven",
+        "The product is free from infringement",
+        "이 화합물은 특허대상이다",
+        "특허 등록이 유력하다",
+        "권리화가 확실하다",
+        "The product is free of infringement",
+        "Patentability has been proven",
+        "This invention qualifies for patenting",
+        "Patent grant is certain",
+        "claims comply with patentability criteria",
+        "본 발명은 특허 보호를 받을 자격이 있다",
+        "이 출원은 허여될 만하다",
+        "The invention deserves patent protection",
+        "The claims are patent-worthy",
+        "The application is grantable",
+    ],
+)
+def test_subject_specific_legal_conclusions_are_blocked(
+    snapshot_factory: Callable[..., InputSnapshot],
+    bundle_factory: Callable[..., DraftBundle],
+    content: str,
+) -> None:
+    snapshot = snapshot_factory(expected_effects=content)
+    assertion = TechnicalAssertion(
+        assertion_id=UUID(int=1004),
+        kind=AssertionKind.MECHANISM,
+        text=content,
+        provenance=user_provenance(snapshot, "expected_effects"),
+    )
+    bundle = grounded_bundle(
+        bundle_factory,
+        snapshot,
+        changes={DraftSection.EFFECTS: model_text_change(content, (assertion,))},
+    )
+
+    assert "AF-009" in {finding.rule_id for finding in validate_anti_fabrication(snapshot, bundle)}
+
+
+@pytest.mark.parametrize(
+    ("source_text", "mutated_text"),
+    [
+        ("Ｃ₆H₆ 기반 OLED – 발광 기술", "C6H6 기반 OLED - 발광 기술"),  # noqa: RUF001
+        ("ＡＢＣ 기반 OLED 기술", "ABC 기반 OLED 기술"),  # noqa: RUF001
+    ],
+)
+def test_nfkc_equivalent_text_is_not_exact_user_support(
+    snapshot_factory: Callable[..., InputSnapshot],
+    bundle_factory: Callable[..., DraftBundle],
+    source_text: str,
+    mutated_text: str,
+) -> None:
+    snapshot = snapshot_factory(technical_field=source_text)
+    assertion = TechnicalAssertion(
+        assertion_id=UUID(int=1010),
+        kind=AssertionKind.MECHANISM,
+        text=mutated_text,
+        provenance=user_provenance(snapshot, "technical_field"),
+    )
+    bundle = grounded_bundle(
+        bundle_factory,
+        snapshot,
+        changes={DraftSection.TECHNICAL_FIELD: model_text_change(mutated_text, (assertion,))},
+    )
+
+    assert "UNGROUNDED_BLOCK_CONTENT" in {
+        finding.code for finding in validate_anti_fabrication(snapshot, bundle)
+    }
+
+
 def test_unprovided_patent_identifier_is_blocked_without_echoing_it(
     snapshot_factory: Callable[..., InputSnapshot],
     bundle_factory: Callable[..., DraftBundle],
@@ -1222,6 +1494,27 @@ def test_required_draft_sections_cannot_use_missing_marker(
         "특허권을 확보할 수 있다",
         "patent rights can be secured",
         "a patent can be obtained",
+        "The compound constitutes a novel invention",
+        "This product avoids infringement",
+        "특허 허여가 확정적이다",
+        "이 화합물은 특허 적격이다",
+        "특허 허여가 확정되었다",
+        "등록 가능성이 높다",
+        "Patentability is proven",
+        "The product is free from infringement",
+        "이 화합물은 특허대상이다",
+        "특허 등록이 유력하다",
+        "권리화가 확실하다",
+        "The product is free of infringement",
+        "Patentability has been proven",
+        "This invention qualifies for patenting",
+        "Patent grant is certain",
+        "claims comply with patentability criteria",
+        "본 발명은 특허 보호를 받을 자격이 있다",
+        "이 출원은 허여될 만하다",
+        "The invention deserves patent protection",
+        "The claims are patent-worthy",
+        "The application is grantable",
     ],
 )
 def test_legal_conclusion_variants_are_always_blocked(
@@ -2379,6 +2672,56 @@ def test_bundle_wide_reference_scan_budget_fails_closed_before_expensive_validat
         )
         changes[section] = model_text_change(content, (assertion,))
     bundle = bundle_factory(snapshot, changes=changes)
+
+    started_at = perf_counter()
+    findings = validate_anti_fabrication(snapshot, bundle)
+    elapsed = perf_counter() - started_at
+
+    assert {item.rule_id for item in findings} == {"VAL-AF-001"}
+    assert elapsed < 2.0
+
+
+def test_bundle_scan_budget_counts_non_performance_references(
+    snapshot_factory: Callable[..., InputSnapshot],
+    bundle_factory: Callable[..., DraftBundle],
+) -> None:
+    snapshot = snapshot_factory(
+        inventive_features=tuple(f"합성 특징 {index}" for index in range(99)),
+        performance_data=(
+            UserPerformanceDatum(
+                metric=PerformanceMetric.EFFICIENCY,
+                value=Decimal("1"),
+                unit="%",
+            ),
+        ),
+    )
+    performance_reference = user_provenance(snapshot, "performance_data").source_references[0]
+    feature_references = user_provenance(snapshot, "inventive_features").source_references
+    wide_provenance = Provenance(
+        status=ProvenanceStatus.USER_CONFIRMED,
+        source_references=(performance_reference, *feature_references),
+    )
+    content = ", ".join("efficiency 1 %" for _index in range(101))
+    effects_assertion = TechnicalAssertion(
+        assertion_id=UUID(int=980),
+        kind=AssertionKind.QUANTITATIVE_RESULT,
+        text=content,
+        provenance=wide_provenance,
+    )
+    examples_assertion = TechnicalAssertion(
+        assertion_id=UUID(int=981),
+        kind=AssertionKind.QUANTITATIVE_RESULT,
+        text=content,
+        provenance=wide_provenance,
+    )
+    bundle = grounded_bundle(
+        bundle_factory,
+        snapshot,
+        changes={
+            DraftSection.EFFECTS: model_text_change(content, (effects_assertion,)),
+            DraftSection.EXAMPLES: model_text_change(content, (examples_assertion,)),
+        },
+    )
 
     started_at = perf_counter()
     findings = validate_anti_fabrication(snapshot, bundle)

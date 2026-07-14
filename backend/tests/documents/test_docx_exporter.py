@@ -45,7 +45,7 @@ def snapshot(**changes: object) -> InputSnapshot:
         "solution": "합성 테스트 해결수단",
         "inventive_features": ("합성 특징 A", "합성 특징 B"),
         "background": "사용자가 제공한 합성 배경",
-        "synthesis_route": "사용자가 제공한 합성 경로",
+        "synthesis_route": "사용자가 화합물 A를 합성하였다",
         "expected_effects": "사용자가 제공한 기대 효과",
     }
     payload.update(changes)
@@ -78,8 +78,13 @@ def test_docx_reopens_with_warning_sections_notices_and_numbered_claims() -> Non
     assert DRAFT_REVIEW_WARNING in text
     assert PRIOR_ART_NOTICE in text
     assert all(heading in text for heading in SECTION_HEADINGS.values())
-    assert "1. 합성 테스트 해결수단" in text
-    assert "2. 청구항 1에 있어서, 합성 특징 A" in text
+    assert "사용자 제공 발명 아이디어\n합성 테스트 발명 아이디어" in text
+    assert "사용자 기대 효과(실제 측정 결과 아님)\n사용자가 제공한 기대 효과" in text
+    assert "사용자 제공 실시예 절차\n사용자가 화합물 A를 합성하였다" in text
+    assert "청구항 초안용 근거 골격(법률 문장화 전)" in text
+    assert "출원용 청구항 문장이 아닙니다" in text
+    assert ("1. 독립항 근거 골격(법률 문장화 전) — 발명 유형: 조성물\n합성 테스트 해결수단") in text
+    assert "2. 종속 근거 골격(상위 1번 연결): 합성 특징 A" in text
     assert document.core_properties.author == "PatentPilot"
     assert document.core_properties.title == "특허 명세서 초안"
     paragraph_texts = [paragraph.text for paragraph in document.paragraphs]
@@ -107,6 +112,39 @@ def test_current_validated_user_structure_is_embedded_and_decodable() -> None:
         claimed_bundle(source, assessment=assessment),
         depiction=depiction,
     )
+    with zipfile.ZipFile(BytesIO(content)) as package:
+        media = [name for name in package.namelist() if name.startswith("word/media/")]
+        assert len(media) == 1
+        assert package.read(media[0]) == depiction.png_bytes.get_secret_value()
+    verify_docx_package(content, image_required=True)
+
+
+@pytest.mark.parametrize(
+    "invention_type",
+    [InventionType.COMPOSITION, InventionType.PERFORMANCE_IMPROVEMENT],
+)
+def test_optional_structure_is_embedded_in_specification_but_omitted_from_claims(
+    invention_type: InventionType,
+) -> None:
+    source = snapshot(
+        invention_type=invention_type,
+        structure=StructureInput(smiles="CCO"),
+    )
+    chemistry = RdkitChemistryService()
+    assessment = chemistry.assess(source)
+    assert isinstance(assessment, ValidStructureAssessment)
+    depiction = chemistry.depict_png(source, assessment)
+    assert isinstance(depiction, RenderedPng)
+    bundle = claimed_bundle(source, assessment=assessment)
+    assert all("CCO" not in claim.text for claim in bundle.claims)
+
+    content = DocxDocumentExporter().export(source, bundle, depiction=depiction)
+    document = Document(BytesIO(content))
+    paragraphs = [paragraph.text for paragraph in document.paragraphs]
+    document_text = "\n".join(paragraphs)
+    assert "사용자 제공 대표 구조 SMILES\nCCO" in document_text
+    claim_heading = paragraphs.index("청구항 초안용 근거 골격(법률 문장화 전)")
+    assert "CCO" not in "\n".join(paragraphs[claim_heading + 1 :])
     with zipfile.ZipFile(BytesIO(content)) as package:
         media = [name for name in package.namelist() if name.startswith("word/media/")]
         assert len(media) == 1
