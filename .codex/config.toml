@@ -1,0 +1,18 @@
+# Project-scoped Codex configuration
+# ChatGPT/Codex에서 이 프로젝트를 trusted project로 연 뒤 사용한다.
+
+approval_policy = "on-request"
+approvals_reviewer = "user"
+sandbox_mode = "workspace-write"
+web_search = "live"
+plan_mode_reasoning_effort = "high"
+
+[sandbox_workspace_write]
+network_access = true
+
+[features]
+goals = true
+
+[windows]
+# 공식 권장값. 관리자 권한 또는 초기 설정 문제로 실패하면 "unelevated"로 변경한다.
+sandbox = "elevated"
